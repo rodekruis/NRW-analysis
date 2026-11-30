@@ -38,7 +38,6 @@ from pipelines.flood.compute_flood_depth import (
 from pipelines.flood.constants import (
     GLOFAS_VERSION,
     MINIMUM_FLOOD_DEPTH_METRES,
-    MINIMUM_RETURN_PERIOD_YEARS,
     MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
 )
 from pipelines.flood.determine_alerts import (
@@ -54,11 +53,7 @@ from pipelines.flood.extract_forecast import (
     extract_median_discharge,
     TimeIntervalDischarge,
 )
-from pipelines.flood.footprint_method import (
-    regrid_return_period,
-    RegriddingMethod,
-    ZERO_DEPTH_RETURN_PERIOD,
-)
+from pipelines.flood.footprint_method import regrid_return_period, RegriddingMethod
 from pipelines.infra.data_provider import DataProvider
 from pipelines.infra.data_submitter import DataSubmitter
 from pipelines.infra.data_types.admin_area_types import AdminAreasSet
@@ -105,7 +100,6 @@ TODAY = "today: one flood map for the station"
 NEW = "new: return period per cell"
 # The same without one of its rules, to show what that rule does.
 NEW_SMALL_STREAMS_DRIVE = "new: return period per cell, small streams drive too"
-NEW_NO_DRY_FLOOR = "new: return period per cell, no dry floor"
 # What CLIMADA does by default: every cell drives, also small streams and near-flat curves.
 NEW_ALL_CELLS = "new: return period per cell, all cells drive"
 
@@ -155,7 +149,6 @@ class FootprintVariant:
     method: str
     cell_return_periods: RasterData
     regridding_methods: list[RegriddingMethod]
-    minimum_return_period: float = MINIMUM_RETURN_PERIOD_YEARS
 
 
 @dataclass
@@ -294,7 +287,7 @@ def main() -> None:
             columns=[
                 FootprintColumn(TODAY, "", 0.0, "Today\nthe 10-year flood map"),
                 FootprintColumn(
-                    NEW_NO_DRY_FLOOR,
+                    NEW,
                     RegriddingMethod.NEAREST,
                     0.0,
                     "Step 1\ndepth from the return period of each cell",
@@ -302,14 +295,8 @@ def main() -> None:
                 FootprintColumn(
                     NEW,
                     RegriddingMethod.NEAREST,
-                    0.0,
-                    f"Step 2\ndry below {MINIMUM_RETURN_PERIOD_YEARS:g} years",
-                ),
-                FootprintColumn(
-                    NEW,
-                    RegriddingMethod.NEAREST,
                     MINIMUM_FLOOD_DEPTH_METRES,
-                    f"Step 3\nat least {MINIMUM_FLOOD_DEPTH_METRES:g} m deep",
+                    f"Step 2\nat least {MINIMUM_FLOOD_DEPTH_METRES:g} m deep",
                 ),
             ],
             path=results_directory / f"footprint_steps_{station_code}.png",
@@ -512,12 +499,6 @@ def compute_footprints(
             [RegriddingMethod.NEAREST],
         ),
         FootprintVariant(
-            NEW_NO_DRY_FLOOR,
-            cell_return_periods.driving_cells,
-            [RegriddingMethod.NEAREST],
-            minimum_return_period=ZERO_DEPTH_RETURN_PERIOD,
-        ),
-        FootprintVariant(
             NEW_ALL_CELLS, cell_return_periods.all_cells, [RegriddingMethod.BILINEAR]
         ),
     ]
@@ -543,7 +524,6 @@ def compute_footprints(
                     flood_depth_provider=inputs.flood_depth_provider,
                     regridding_method=regridding_method,
                     minimum_flood_depth=minimum_flood_depth,
-                    minimum_return_period=variant.minimum_return_period,
                 )
                 if flood_depth is None:
                     raise RuntimeError(

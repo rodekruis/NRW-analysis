@@ -56,7 +56,6 @@ from pipelines.flood.compute_flood_depth import (
 from pipelines.flood.constants import (
     GLOFAS_VERSION,
     MINIMUM_FLOOD_DEPTH_METRES,
-    MINIMUM_RETURN_PERIOD_YEARS,
     MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
     REGRIDDING_METHOD,
 )
@@ -108,6 +107,7 @@ MINIMUM_GUMBEL_SCALES_CUBIC_METRES_PER_SECOND = (0.1, 1.0, 5.0)
 HIGH_RETURN_PERIOD = 100.0
 # Return periods below the lowest flood map at which a footprint can come out empty.
 LOW_ALERT_RETURN_PERIODS = (1.5, 2.0, 5.0)
+LOWEST_ALERT_RETURN_PERIOD = min(LOW_ALERT_RETURN_PERIODS)
 FLOODS_CONFIG_PATH = (
     Path(__file__).parents[2] / "pipelines" / "infra" / "configs" / "floods.yaml"
 )
@@ -688,7 +688,7 @@ def check_gumbel_scale_sensitivity(
     for (country, area), forecast_cells in cells.items():
         with np.errstate(invalid="ignore"):
             is_at_minimum_return_period = (
-                forecast_cells.peak_return_period >= MINIMUM_RETURN_PERIOD_YEARS
+                forecast_cells.peak_return_period >= LOWEST_ALERT_RETURN_PERIOD
             )
             is_above_high_return_period = (
                 forecast_cells.peak_return_period >= HIGH_RETURN_PERIOD
@@ -737,7 +737,7 @@ def check_gumbel_scale_sensitivity(
             f"{sensitivity.cells_above_high_return_period_not_driving} do not drive, with up "
             f"to {sensitivity.highest_discharge_of_those_cells:g} m3/s; "
             f"{sensitivity.cells_at_minimum_return_period_not_driving} of the cells that do "
-            f"not drive are at {MINIMUM_RETURN_PERIOD_YEARS:g} years or more"
+            f"not drive are at {LOWEST_ALERT_RETURN_PERIOD:g} years or more"
         )
     return sensitivities
 
@@ -851,7 +851,6 @@ def _measure_exposed_population(
         flood_depth_provider=inputs.flood_depth_provider,
         regridding_method=REGRIDDING_METHOD,
         minimum_flood_depth=minimum_flood_depth,
-        minimum_return_period=MINIMUM_RETURN_PERIOD_YEARS,
     )
     if flood_depth is None:
         raise RuntimeError(

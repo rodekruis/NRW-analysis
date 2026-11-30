@@ -14,7 +14,7 @@ style: |
 
 # The flood footprint now follows the rivers that are in flood
 
-Draft of 25 November 2026 for AB#42674, the CLIMADA method in the NRW flood pipeline. Not merged; the settings are not agreed.
+Draft of 30 November 2026 for AB#42674, the CLIMADA method in the NRW flood pipeline. Not merged; the settings are not agreed.
 
 - **The alert does not change.** The station still decides. On the Malawi forecast of 2 September 2026, old and new code give the same three alerts.
 - **The footprint is new.** Each GloFAS cell gets a return period from its own curve. That return period sets the depth of the flood map pixels around it.
@@ -22,42 +22,40 @@ Draft of 25 November 2026 for AB#42674, the CLIMADA method in the NRW flood pipe
 
 ---
 
-## Malawi, 2 September: from today's footprint to the new one in three steps
+## Malawi, 2 September: from today's footprint to the new one in two steps
 
 ![w:1170](footprint_steps_G2001.png)
 
 Station G2001, in alert at 2 years.
 
-1. **Depth from the return period of each cell.** The same extent as today, but much shallower.
-2. **Dry below 1.5 years.** The rivers at base flow drop out.
-3. **At least 0.2 m deep.** Thin water drops out.
+1. **Depth from the return period of each cell.** The same extent as today, but much shallower. Rivers at their usual level get a few centimetres.
+2. **At least 0.2 m deep.** Thin water drops out, and with it the rivers at their usual level.
 
 ---
 
 <!-- _class: small -->
 
-## Only step 3 makes the number of people exposed follow severity
+## Only step 2 makes the number of people exposed follow severity
 
 Exposed population after each step, for the three alerts, all at 2 years:
 
-| Station  |  Today | Step 1 | Step 2 | Step 3 |
-| -------- | -----: | -----: | -----: | -----: |
-| G1724    |  9,136 |  9,136 |  2,166 |    381 |
-| G2001    | 16,273 | 16,273 | 10,568 |  1,294 |
-| Chikwawa |  1,117 |  1,117 |    741 |    138 |
+| Station  |  Today | Step 1 | Step 2 |
+| -------- | -----: | -----: | -----: |
+| G1724    |  9,136 |  9,136 |    381 |
+| G2001    | 16,273 | 16,273 |  1,294 |
+| Chikwawa |  1,117 |  1,117 |    138 |
 
 G1724 again, with the discharge multiplied to mimic a larger flood, for a range of minimum depths:
 
 | Return period at the station | 2.2 years | 5.1 years | 8.9 years | 21.3 years |
 | ---------------------------- | --------: | --------: | --------: | ---------: |
-| No minimum depth (step 2)    |     2,166 |     2,166 |     2,166 |      2,362 |
-| At least 0.1 m               |     1,304 |     1,890 |     2,059 |      2,267 |
-| At least 0.2 m (step 3)      |       381 |     1,589 |     1,859 |      2,129 |
+| No minimum depth (step 1)    |     9,136 |     9,136 |     9,136 |      9,332 |
+| At least 0.1 m               |     1,311 |     1,897 |     2,067 |      2,275 |
+| At least 0.2 m (step 2)      |       381 |     1,589 |     1,859 |      2,129 |
 | At least 0.3 m               |        84 |     1,373 |     1,662 |      1,983 |
 | At least 0.5 m               |         3 |       850 |     1,448 |      1,765 |
 
-- **Step 2 decides which rivers count.** A 2-year and a 9-year flood on one river still expose the same people.
-- **Step 3 adds severity.** With it in place, leaving out step 2 gives the same numbers in this test.
+- **Step 2 adds severity:** without it, a 2-year and a 9-year flood expose the same people. It also leaves out rivers at their usual level; a separate rule for those (dry below 1.5 years) gave the same numbers, so it is dropped.
 - **The value matters most for low alerts.** From 0.2 to 0.3 m: 381 to 84 at 2.2 years, 1,859 to 1,662 at 8.9 years.
 
 ---
@@ -68,14 +66,13 @@ G1724 again, with the discharge multiplied to mimic a larger flood, for a range 
 
 Tested on one forecast only: Malawi, 2 September 2026.
 
-| Decision                | Now in the draft                               | Why it needs a decision                                                               |
-| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Dry below 1.5 years** | Step 2                                         | With step 3 in place it changes nothing in the test.                                  |
-| **Minimum depth**       | Step 3, at 0.2 m                               | A definition of exposed. At a 2-year alert each 0.1 m changes the number severalfold. |
-| **Small streams**       | Cells below 500 km² do not drive the footprint | Two questions: have the rule at all, and from which size.                             |
-| **Regridding**          | A pixel takes the nearest cell                 | CLIMADA blends cells, which exposes up to a third fewer people.                       |
-| **Empty footprint**     | The alert stays, with nobody exposed           | Today an alert without flood depth is dropped. The app can show either.               |
-| **Import CLIMADA**      | Own implementation                             | Importing replaces 230 of 1,000 lines of pipeline code and adds heavy dependencies.   |
+| Decision            | Now in the draft                               | Why it needs a decision                                                               |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Minimum depth**   | Step 2, at 0.2 m                               | A definition of exposed. At a 2-year alert each 0.1 m changes the number severalfold. |
+| **Small streams**   | Cells below 500 km² do not drive the footprint | Two questions: have the rule at all, and from which size.                             |
+| **Regridding**      | A pixel takes the nearest cell                 | CLIMADA blends cells, which exposes up to a third fewer people.                       |
+| **Empty footprint** | The alert stays, with nobody exposed           | Today an alert without flood depth is dropped. The app can show either.               |
+| **Import CLIMADA**  | Own implementation                             | Importing replaces 230 of 1,000 lines of pipeline code and adds heavy dependencies.   |
 
 **Before merging:** the curve files have to merge into the seed repo first (draft PR). The next six slides take the last four rows in order.
 
@@ -157,7 +154,7 @@ Tested on one forecast only: Malawi, 2 September 2026.
 | Why no pixel floods                                                                  | Today         | In the draft                      |
 | ------------------------------------------------------------------------------------ | ------------- | --------------------------------- |
 | **The flood maps do not cover the alert's area.** A data error, at 1 of 71 stations. | Dropped       | Dropped                           |
-| **Nothing floods:** no cell at 1.5 years, or no water at the minimum depth.          | Cannot happen | Kept, with its areas at 0 exposed |
+| **Nothing floods:** no water reaches the minimum depth.                              | Cannot happen | Kept, with its areas at 0 exposed |
 
 Of the other 70 stations, those with an empty footprint when every cell in their area is at one return period:
 

@@ -1,5 +1,13 @@
 # Flood footprint from a return period per GloFAS cell
 
+|            |                                                                                                                                                                                                                                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status     | Concluded                                                                                                                                                                                                                                                                           |
+| Concluded  | 2026-12                                                                                                                                                                                                                                                                             |
+| DevOps     | AB#45939 (task), AB#45929 (parent item)                                                                                                                                                                                                                                             |
+| Conclusion | The flood footprint follows the return period of each river cell, with the CLIMADA method in our own pipeline. Decided on 1 December 2026: a minimum depth of 0.05 m, bilinear regridding, every cell drives the footprint, no alert for an empty footprint, and no CLIMADA import. |
+| Follow-ups | Apply the decided settings in the pipeline (rodekruis/NRW#546 has the draft ones). The small streams rule is postponed to a follow-up exploration.                                                                                                                                  |
+
 Analysis for the first slice of spike AB#42674: the flood footprint of an alert comes from a return period per GloFAS cell, with depth interpolated between the flood maps. The method itself is in `pipelines/flood/` (see its README).
 
 The settings decided on 1 December 2026 are in `decided_settings.py`: a minimum depth of 0.05 m, bilinear regridding, and every cell driving the footprint. The pipeline in this repo still has the draft settings, so the scripts pass these explicitly.

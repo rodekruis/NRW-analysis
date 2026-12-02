@@ -80,12 +80,12 @@ Not changed: the curves are GloFAS's Gumbel curves, the same as the station thre
 
 ![w:860](minimum_depth_options_G2001.png)
 
-| People exposed at a 2-year alert      | G1724 |  G2001 | Chikwawa |
-| ------------------------------------- | ----: | -----: | -------: |
-| At least 0.02 m (Philippines study)   | 4,954 | 11,584 |      906 |
-| At least 0.02 m, dry below 1.5 years  | 1,764 |  7,559 |      713 |
-| **At least 0.05 m (decided)**         | 1,756 |  5,714 |      467 |
-| At least 0.2 m (published benchmarks) |   102 |    471 |      115 |
+| People exposed at a 2-year alert     | G1724 |  G2001 | Chikwawa |
+| ------------------------------------ | ----: | -----: | -------: |
+| At least 0.02 m (Philippines study)  | 4,954 | 11,584 |      906 |
+| At least 0.02 m, dry below 1.5 years | 1,764 |  7,559 |      713 |
+| **At least 0.05 m (decided)**        | 1,756 |  5,714 |      467 |
+| At least 0.2 m (earlier draft)       |   102 |    471 |      115 |
 
 - **The Philippines study uses 0.02 m,** but its curves leave rivers dry below about 1.6 years on our scale. With our curves, 0.02 m alone also counts rivers at their usual level.
 - **0.05 m comes within 35% of "0.02 m, dry below our 1.5-year alert minimum",** with one rule instead of two.

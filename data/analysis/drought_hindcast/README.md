@@ -1,5 +1,13 @@
 # Drought hindcast analysis
 
+|            |                                                                                                                                                                                                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status     | In progress (definitions and conclusions not yet agreed)                                                                                                                                                                                                                                          |
+| Concluded  | –                                                                                                                                                                                                                                                                                                 |
+| DevOps     | AB#45772 (spike, main item), AB#45804 and AB#45805 (tasks)                                                                                                                                                                                                                                        |
+| Conclusion | A drought alert from SEAS5 works: one month before the season it catches 59% of droughts with 45% false alarms, against 36% and 66% for random alerts. Start with SEAS5 only, with 40% as the default threshold and alerts through the season; IOD adds little, and FEWS NET is a separate alert. |
+| Follow-ups | Proposed slices and the decisions to make are in `results/drought_hindcast_summary.md`                                                                                                                                                                                                            |
+
 Spike AB#45772: measure on historical data how well the proposed drought alert logic works, to validate the skill review and calibrate thresholds.
 
 This README covers how to rerun and extend the analysis, and the SEAS5 part of it: data collection, the calculation and the alert rule, skill charts, and comparisons with the earlier 2025-26 matrix and with the skill review. IOD and FEWS NET as further indicators are in [iod_and_fews_net.md](./iod_and_fews_net.md).

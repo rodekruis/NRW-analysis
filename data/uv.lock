@@ -787,6 +787,23 @@ wheels = [
 ]
 
 [[package]]
+name = "geopandas"
+version = "1.2.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "packaging" },
+    { name = "pandas" },
+    { name = "pyogrio" },
+    { name = "pyproj" },
+    { name = "shapely" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a0/ba/2fad2bea7817f40ba023b23de9792194c67b3da92a148fe6916d63538780/geopandas-1.2.1.tar.gz", hash = "sha256:777f8925eae4c6203e9757ad8bdc45c3aba54a8ca1fcb61e9a977a55547bd38c", size = 342748, upload-time = "2026-12-02T11:07:26.279Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9b/2f/e1d2cf64e4583b7167603503ce067624e08e8d338e81ac773b584f48ab8c/geopandas-1.2.1-py3-none-any.whl", hash = "sha256:5a9504f96b645394b16c6c993349fc398eda8357f2b411af8bb09ee1e9d1c9f0", size = 368890, upload-time = "2026-12-02T11:07:24.596Z" },
+]
+
+[[package]]
 name = "idna"
 version = "3.20"
 source = { registry = "https://pypi.org/simple" }
@@ -1676,8 +1693,10 @@ dev = [
     { name = "adjusttext" },
     { name = "deptry" },
     { name = "ecmwf-datastores-client" },
+    { name = "geopandas" },
     { name = "matplotlib" },
     { name = "pandas" },
+    { name = "pyproj" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1707,11 +1726,13 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "adjusttext" },
+    { name = "adjusttext", specifier = ">=1.4.0" },
     { name = "deptry" },
     { name = "ecmwf-datastores-client", specifier = ">=0.6.0" },
+    { name = "geopandas", specifier = ">=1.2.1" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "pandas", specifier = ">=3.0.6" },
+    { name = "pyproj", specifier = ">=3.8.0" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "ruff" },

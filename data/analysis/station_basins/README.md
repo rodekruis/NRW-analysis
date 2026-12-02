@@ -1,5 +1,13 @@
 # One HydroBASINS area per GloFAS station
 
+|            |                                                                                                                                                                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status     | In progress                                                                                                                                                                                                                                                 |
+| Concluded  | –                                                                                                                                                                                                                                                           |
+| DevOps     | AB#45940 (task), AB#45930 (parent item)                                                                                                                                                                                                                     |
+| Conclusion | No rule is chosen yet; the deck sets out the options. The interim rule (rodekruis/NRW#554) beats today's lists and the PR #99 rule on both gain and cost. Reach rules cover the station's own river with small areas, but no rule is best in every country. |
+| Follow-ups | Interim rule: rodekruis/NRW#554, rodekruis/NRW-seed-data#26                                                                                                                                                                                                 |
+
 Analysis for spike AB#42674: replace the hand-made list of admin areas per GloFAS station with an area derived from river basins.
 
 It starts from the rule of draft PR #99 (the largest HydroBASINS basin that contains the station and no other station), shows where that rule falls short, and measures variants of it, including rules that follow the station's own river (reach rules). Nothing here is used by the pipelines.

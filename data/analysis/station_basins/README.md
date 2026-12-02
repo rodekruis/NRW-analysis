@@ -2,7 +2,7 @@
 
 Analysis for spike AB#42674: replace the hand-made list of admin areas per GloFAS station with an area derived from river basins.
 
-It starts from the rule of draft PR #99 (the largest HydroBASINS basin that contains the station and no other station), shows where that rule falls short, and measures variants of it. Nothing here is used by the pipelines.
+It starts from the rule of draft PR #99 (the largest HydroBASINS basin that contains the station and no other station), shows where that rule falls short, and measures variants of it, including rules that follow the station's own river (reach rules). Nothing here is used by the pipelines.
 
 ## Inputs
 
@@ -19,7 +19,16 @@ curl --fail -o data/hydrobasins/hybas_au_lev01-12_v1c.zip https://data.hydroshed
 ## Scripts
 
 - `initial_rule.py` applies the rule of PR #99 to all stations: a map per country, a summary per station and per country, the stations whose current footprint is in separate parts, and before-and-after figures against the flood map. It also runs the rule with the stations of all countries counted together.
-- `rule_sensitivity.py` varies one choice of the rule at a time (start level, area cap, minimum area, which other stations count, lumped coastal units, whether a station must be alone, following the river downstream) and measures every variant on the same numbers. It draws a chart per choice and a comparison per country.
+- `rule_sensitivity.py` varies one choice of the rule at a time (start level, area cap, minimum area, which other stations count, lumped coastal units, whether a station must be alone, following the river downstream, following the station's own river) and measures every variant on the same numbers. It draws a chart per choice, a chart of all variants, and a comparison per country.
+
+The numbers per variant:
+
+- **Gain:** of the flood map on the stations' own rivers, the share inside the station's own area. A station's own river is the chain of level-12 polygons from the station's polygon to the river's end, plus upstream along the main stem (the polygon with the largest upstream area).
+- **Cost:** the share of an area's flood map that lies on other rivers.
+- **Overlap:** the share of the flood map inside two or more areas.
+- **Checks:** stations without an area of at least 100 km², and areas that change when other stations are left out.
+
+A reach rule follows the own river downstream while the station's upstream area is at least a share (50, 70 or 90%) of the river's, optionally upstream along the main stem to the same share, and stops at a polygon with another station. Its cost is 0% by construction: it follows the same river line the cost is measured against.
 
 ```bash
 uv run python -m analysis.station_basins.initial_rule
@@ -28,10 +37,11 @@ uv run python -m analysis.station_basins.rule_sensitivity
 
 Results are written to `results/`. Run `npm run fix:prettier` from the repo root afterwards; it formats the generated `results/summary.md`. Intermediate files that can be rebuilt go to `data/data/station_basins/`, and the extracted shapefiles next to the archives.
 
-`results/station_basin_rule_slides.md` is a [Marp](https://marp.app) slide deck on the rule, the variants and a candidate. Its texts and tables are written by hand, so check them after the numbers change.
+`results/station_basin_rule_slides.md` is a [Marp](https://marp.app) slide deck that hands over the analysis: goal, method and previous work, insights, and options. Its texts and tables are written by hand, so check them after the numbers change.
 
 ## State of the results
 
-- The results use the seed repo at commit `3639e28`. NRW-seed-data PR #24 moves 17 stations to the centre of their river cell; the results do not include that move yet.
+- The results use the seed repo at commit `a8300d6`, which includes the move of 17 stations to the centre of their river cell (NRW-seed-data PR #24).
 - "Outside the country" counts lake surface as outside, also for lakes inside a country.
-- Not analysed yet: stopping the downstream trace at a large confluence instead of at a fixed distance, clipping the areas to the country, and manual corrections.
+- Gain and cost are counted on level-12 polygons (median 106 km² along the rivers). A floodplain wider than those polygons partly counts as "other rivers".
+- Not analysed yet: stopping at lakes and reservoirs (the standard HydroBASINS files have no lake field), clipping the areas to the country, and manual corrections.

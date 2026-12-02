@@ -1,57 +1,48 @@
-dimension,series,parameter,rule,stations_with_unit,median_unit_area_km2,largest_unit_area_km2,units_over_20000_km2,units_under_100_km2,units_over_1_percent_outside_country,stations_depending_on_other_stations,median_share_of_footprint_in_unit,station_flooded_area_kept,country_flooded_area_kept,share_of_flood_map_in_units,share_of_flood_map_in_footprints_today,share_of_land_in_units,share_of_land_in_footprints_today
-start_level,PR rule,4,"alone, start level 4",73,6071.2,48974.3,18,2,29,31,0.3303,0.2353,0.3534,0.1549,0.2634,0.2056,0.2027
-start_level,PR rule,5,"alone, start level 5",73,6071.2,48974.3,18,2,29,31,0.3303,0.2353,0.3534,0.1549,0.2634,0.2056,0.2027
-start_level,PR rule,6,"alone, start level 6",73,5250.4,46924.1,12,2,27,26,0.3046,0.2091,0.3244,0.126,0.2634,0.1548,0.2027
-start_level,PR rule,7,"alone, start level 7",73,2411.4,8366.4,0,3,21,6,0.2126,0.112,0.1623,0.0575,0.2634,0.0571,0.2027
-start_level,PR rule,8,"alone, start level 8",73,905.8,7083.3,0,7,17,0,0.0462,0.0735,0.0915,0.0306,0.2634,0.0232,0.2027
-start_level,PR rule,9,"alone, start level 9",73,309.5,1899.7,0,12,13,0,0.0212,0.0365,0.0448,0.0138,0.2634,0.0072,0.2027
-area_cap,PR rule,"5,000","alone, area cap 5,000",73,1764.5,4886.7,0,4,19,2,0.0805,0.0913,0.1286,0.0419,0.2634,0.0347,0.2027
-area_cap,PR rule,"10,000","alone, area cap 10,000",73,2590.4,9487.8,0,3,22,8,0.2126,0.1299,0.2173,0.0761,0.2634,0.0636,0.2027
-area_cap,PR rule,"20,000","alone, area cap 20,000",73,3527.7,19710.4,0,3,24,18,0.2145,0.1485,0.2477,0.0915,0.2634,0.0958,0.2027
-area_cap,PR rule,"50,000","alone, area cap 50,000",73,6071.2,48974.3,18,2,29,31,0.3303,0.2353,0.3534,0.1549,0.2634,0.2056,0.2027
-area_cap,PR rule,"100,000","alone, area cap 100,000",73,6664.2,95248.8,21,2,30,42,0.4166,0.3628,0.4861,0.2562,0.2634,0.2696,0.2027
-area_cap,PR rule,none,"alone, area cap none",73,6664.2,552624.9,23,2,31,65,0.4358,0.3972,0.5357,0.3157,0.2634,0.3519,0.2027
-minimum_area,PR rule,0,"alone, minimum area 0",73,6071.2,48974.3,18,2,29,31,0.3303,0.2353,0.3534,0.1549,0.2634,0.2056,0.2027
-minimum_area,PR rule,100,"alone, minimum area 100",71,6350.3,48974.3,18,0,28,29,0.3384,0.2351,0.3532,0.1549,0.2634,0.2056,0.2027
-minimum_area,PR rule,250,"alone, minimum area 250",70,6507.25,48974.3,18,0,28,28,0.3488,0.2345,0.3522,0.1546,0.2634,0.2055,0.2027
-minimum_area,PR rule,500,"alone, minimum area 500",68,6855.95,48974.3,18,0,27,26,0.3879,0.2329,0.3506,0.1541,0.2634,0.2054,0.2027
-minimum_area,PR rule,"1,000","alone, minimum area 1,000",65,7529.7,48974.3,18,0,26,23,0.4189,0.2294,0.3452,0.1527,0.2634,0.2049,0.2027
-minimum_area,PR rule,"2,500","alone, minimum area 2,500",51,10527.2,48974.3,18,0,22,10,0.4612,0.2061,0.3189,0.1435,0.2634,0.1979,0.2027
-station_scope,PR rule,own country,"alone, other stations of own country",73,6071.2,48974.3,18,2,29,31,0.3303,0.2353,0.3534,0.1549,0.2634,0.2056,0.2027
-station_scope,PR rule,all seven countries,"alone, other stations of all seven countries",73,5171.9,48974.3,16,2,28,33,0.3168,0.2339,0.3519,0.1531,0.2634,0.2009,0.2027
-coastal_units,PR rule,allowed,"alone, lumped coastal units allowed",73,6071.2,48974.3,18,2,29,31,0.3303,0.2353,0.3534,0.1549,0.2634,0.2056,0.2027
-coastal_units,PR rule,excluded,"alone, lumped coastal units excluded",73,5820.9,48974.3,17,2,28,29,0.3303,0.2339,0.349,0.1523,0.2634,0.2009,0.2027
-uniqueness,station must be alone (PR rule from this level),5,alone from level 5,73,6071.2,48974.3,18,2,29,31,0.3303,0.2353,0.3534,0.1549,0.2634,0.2056,0.2027
-uniqueness,stations may share (fixed level),5,"shared, fixed level 5",73,47770.5,119412.9,63,0,47,0,0.8035,0.6111,0.7063,0.3863,0.2634,0.4236,0.2027
-uniqueness,station must be alone (PR rule from this level),6,alone from level 6,73,5250.4,46924.1,12,2,27,26,0.3046,0.2091,0.3244,0.126,0.2634,0.1548,0.2027
-uniqueness,stations may share (fixed level),6,"shared, fixed level 6",73,11671.8,46924.1,20,0,32,0,0.503,0.2753,0.3868,0.15,0.2634,0.184,0.2027
-uniqueness,station must be alone (PR rule from this level),7,alone from level 7,73,2411.4,8366.4,0,3,21,6,0.2126,0.112,0.1623,0.0575,0.2634,0.0571,0.2027
-uniqueness,stations may share (fixed level),7,"shared, fixed level 7",73,2885.7,8368.3,0,2,22,0,0.2222,0.1198,0.1689,0.0598,0.2634,0.0602,0.2027
-uniqueness,station must be alone (PR rule from this level),8,alone from level 8,73,905.8,7083.3,0,7,17,0,0.0462,0.0735,0.0915,0.0306,0.2634,0.0232,0.2027
-uniqueness,stations may share (fixed level),8,"shared, fixed level 8",73,905.8,7083.3,0,7,17,0,0.0462,0.0735,0.0915,0.0306,0.2634,0.0232,0.2027
-uniqueness,station must be alone (PR rule from this level),9,alone from level 9,73,309.5,1899.7,0,12,13,0,0.0212,0.0365,0.0448,0.0138,0.2634,0.0072,0.2027
-uniqueness,stations may share (fixed level),9,"shared, fixed level 9",73,309.5,1899.7,0,12,13,0,0.0212,0.0365,0.0448,0.0138,0.2634,0.0072,0.2027
-downstream,level 7 polygons,0,"downstream 0 km, level 7",73,2885.7,8368.3,0,2,22,0,0.2222,0.1198,0.1689,0.0598,0.2634,0.0602,0.2027
-downstream,level 7 polygons,50,"downstream 50 km, level 7",73,2989.9,9390.6,0,1,26,3,0.2222,0.1456,0.2015,0.0697,0.2634,0.0647,0.2027
-downstream,level 7 polygons,100,"downstream 100 km, level 7",73,4524.2,15081.3,0,1,28,6,0.2682,0.2013,0.2782,0.0941,0.2634,0.0788,0.2027
-downstream,level 7 polygons,200,"downstream 200 km, level 7",73,6454.6,18314.1,0,0,33,21,0.3168,0.276,0.3652,0.1282,0.2634,0.0995,0.2027
-downstream,level 7 polygons,300,"downstream 300 km, level 7",73,7399.5,24516.1,3,0,35,28,0.3168,0.2788,0.3958,0.1594,0.2634,0.1146,0.2027
-downstream,level 7 polygons,500,"downstream 500 km, level 7",73,8964.4,32210.2,11,0,35,30,0.3361,0.2841,0.4057,0.186,0.2634,0.1238,0.2027
-downstream,level 8 polygons,0,"downstream 0 km, level 8",73,905.8,7083.3,0,7,17,0,0.0462,0.0735,0.0915,0.0306,0.2634,0.0232,0.2027
-downstream,level 8 polygons,50,"downstream 50 km, level 8",73,1751.2,7647.7,0,0,21,5,0.084,0.1169,0.1521,0.0493,0.2634,0.0306,0.2027
-downstream,level 8 polygons,100,"downstream 100 km, level 8",73,2371.9,8460.4,0,0,23,12,0.1311,0.1729,0.2286,0.0746,0.2634,0.041,0.2027
-downstream,level 8 polygons,200,"downstream 200 km, level 8",73,4191.4,13569.9,0,0,30,19,0.1808,0.2503,0.3265,0.11,0.2634,0.057,0.2027
-downstream,level 8 polygons,300,"downstream 300 km, level 8",73,4933.7,15716.3,0,0,31,28,0.1811,0.2523,0.353,0.1282,0.2634,0.0648,0.2027
-downstream,level 8 polygons,500,"downstream 500 km, level 8",73,5277.7,19643.8,0,0,34,30,0.182,0.2571,0.3615,0.1571,0.2634,0.0714,0.2027
-downstream,level 10 polygons,0,"downstream 0 km, level 10",73,148.1,991.3,0,17,12,0,0.0107,0.0194,0.0233,0.0076,0.2634,0.0031,0.2027
-downstream,level 10 polygons,50,"downstream 50 km, level 10",73,558.0,1285.1,0,0,20,3,0.0318,0.0672,0.0916,0.0293,0.2634,0.0099,0.2027
-downstream,level 10 polygons,100,"downstream 100 km, level 10",73,1036.8,1981.1,0,0,24,11,0.0468,0.1109,0.1552,0.0499,0.2634,0.0154,0.2027
-downstream,level 10 polygons,200,"downstream 200 km, level 10",73,1776.0,3139.6,0,0,31,20,0.0596,0.1605,0.2297,0.0752,0.2634,0.0224,0.2027
-downstream,level 10 polygons,300,"downstream 300 km, level 10",73,2212.2,4022.1,0,0,32,29,0.0596,0.164,0.2522,0.0905,0.2634,0.0266,0.2027
-downstream,level 10 polygons,500,"downstream 500 km, level 10",73,2212.2,6182.5,0,0,34,30,0.0625,0.1674,0.2596,0.1094,0.2634,0.0304,0.2027
-downstream,level 12 polygons,0,"downstream 0 km, level 12",73,138.3,247.4,0,19,12,0,0.01,0.0177,0.0203,0.0066,0.2634,0.0025,0.2027
-downstream,level 12 polygons,50,"downstream 50 km, level 12",73,519.9,942.5,0,0,20,3,0.0334,0.0684,0.0914,0.029,0.2634,0.0092,0.2027
-downstream,level 12 polygons,100,"downstream 100 km, level 12",73,1004.4,1675.9,0,0,24,11,0.0468,0.1102,0.1534,0.0489,0.2634,0.0145,0.2027
-downstream,level 12 polygons,200,"downstream 200 km, level 12",73,1747.8,3139.6,0,0,30,20,0.0596,0.1587,0.2269,0.0739,0.2634,0.0215,0.2027
-downstream,level 12 polygons,300,"downstream 300 km, level 12",73,2212.2,3842.1,0,0,31,29,0.0596,0.1624,0.2472,0.0898,0.2634,0.0255,0.2027
-downstream,level 12 polygons,500,"downstream 500 km, level 12",73,2212.2,6004.8,0,0,33,30,0.0625,0.1658,0.2546,0.1065,0.2634,0.0291,0.2027
+dimension,series,parameter,rule,stations_with_unit,median_unit_area_km2,largest_unit_area_km2,units_over_20000_km2,units_under_100_km2,units_over_1_percent_outside_country,stations_depending_on_other_stations,median_share_of_footprint_in_unit,station_flooded_area_kept,country_flooded_area_kept,share_of_flood_map_in_units,share_of_flood_map_in_footprints_today,share_of_land_in_units,share_of_land_in_footprints_today,share_of_unit_flood_on_other_rivers,share_of_footprint_flood_on_other_rivers_today,share_of_flood_map_in_two_or_more_units,share_of_flood_map_in_two_or_more_footprints_today,share_of_flood_map_on_station_rivers,share_of_station_river_flood_in_own_unit,share_of_station_river_flood_in_own_footprint_today,median_downstream_length_km
+start_level,PR rule,4,"alone, start level 4",73,6246.1,48974.3,19,2,28,31,0.3384,0.2422,0.3604,0.1599,0.2634,0.2111,0.2027,0.5766,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+start_level,PR rule,5,"alone, start level 5",73,6246.1,48974.3,19,2,28,31,0.3384,0.2422,0.3604,0.1599,0.2634,0.2111,0.2027,0.5766,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+start_level,PR rule,6,"alone, start level 6",73,5820.9,46924.1,13,2,26,26,0.3046,0.2159,0.3314,0.1309,0.2634,0.1602,0.2027,0.5356,0.7201,0.0,0.0,0.1605,0.3789,0.4595,39.7
+start_level,PR rule,7,"alone, start level 7",73,2488.3,8366.4,0,3,20,6,0.2126,0.113,0.1634,0.058,0.2634,0.0577,0.2027,0.3675,0.7201,0.0,0.0,0.1605,0.2287,0.4595,29.9
+start_level,PR rule,8,"alone, start level 8",73,905.8,7083.3,0,6,17,0,0.0458,0.0716,0.0898,0.03,0.2634,0.0228,0.2027,0.2541,0.7201,0.0,0.0,0.1605,0.1396,0.4595,9.6
+start_level,PR rule,9,"alone, start level 9",73,327.0,1899.7,0,10,13,0,0.0237,0.0371,0.0456,0.0141,0.2634,0.0074,0.2027,0.0979,0.7201,0.0,0.0,0.1605,0.0791,0.4595,0.0
+area_cap,PR rule,"5,000","alone, area cap 5,000",73,1764.5,4886.7,0,3,18,2,0.0805,0.0894,0.1269,0.0417,0.2634,0.0352,0.2027,0.2916,0.7201,0.0,0.0,0.1605,0.1841,0.4595,19.4
+area_cap,PR rule,"10,000","alone, area cap 10,000",73,2802.6,9487.8,0,3,21,8,0.2126,0.1309,0.2185,0.0766,0.2634,0.0643,0.2027,0.4757,0.7201,0.0,0.0,0.1605,0.2503,0.4595,31.5
+area_cap,PR rule,"20,000","alone, area cap 20,000",73,3527.7,19710.4,0,3,23,18,0.2145,0.1494,0.2489,0.0919,0.2634,0.0964,0.2027,0.4925,0.7201,0.0,0.0,0.1605,0.2907,0.4595,35.3
+area_cap,PR rule,"50,000","alone, area cap 50,000",73,6246.1,48974.3,19,2,28,31,0.3384,0.2422,0.3604,0.1599,0.2634,0.2111,0.2027,0.5766,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+area_cap,PR rule,"100,000","alone, area cap 100,000",73,7047.7,95248.8,22,2,29,42,0.4189,0.3678,0.4913,0.2606,0.2634,0.2739,0.2027,0.6319,0.7201,0.0,0.0,0.1605,0.5979,0.4595,39.8
+area_cap,PR rule,none,"alone, area cap none",73,7047.7,552624.9,24,2,30,65,0.4384,0.4022,0.5409,0.3202,0.2634,0.3562,0.2027,0.666,0.7201,0.0,0.0,0.1605,0.6665,0.4595,39.8
+minimum_area,PR rule,0,"alone, minimum area 0",73,6246.1,48974.3,19,2,28,31,0.3384,0.2422,0.3604,0.1599,0.2634,0.2111,0.2027,0.5766,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+minimum_area,PR rule,100,"alone, minimum area 100",71,6664.2,48974.3,19,0,27,29,0.3592,0.2419,0.3602,0.1598,0.2634,0.211,0.2027,0.5769,0.7201,0.0,0.0,0.1605,0.4214,0.4595,39.8
+minimum_area,PR rule,250,"alone, minimum area 250",70,6855.95,48974.3,19,0,27,28,0.3879,0.2413,0.3592,0.1595,0.2634,0.211,0.2027,0.5778,0.7201,0.0,0.0,0.1605,0.4198,0.4595,40.0
+minimum_area,PR rule,500,"alone, minimum area 500",68,7288.7,48974.3,19,0,26,26,0.4177,0.2397,0.3576,0.1591,0.2634,0.2108,0.2027,0.5794,0.7201,0.0,0.0,0.1605,0.417,0.4595,41.8
+minimum_area,PR rule,"1,000","alone, minimum area 1,000",65,7617.9,48974.3,19,0,25,23,0.4358,0.2362,0.3522,0.1577,0.2634,0.2103,0.2027,0.5838,0.7201,0.0,0.0,0.1605,0.409,0.4595,47.7
+minimum_area,PR rule,"2,500","alone, minimum area 2,500",52,12538.75,48974.3,19,0,21,10,0.4563,0.2164,0.3294,0.1495,0.2634,0.2039,0.2027,0.598,0.7201,0.0,0.0,0.1605,0.3744,0.4595,57.1
+station_scope,PR rule,own country,"alone, other stations of own country",73,6246.1,48974.3,19,2,28,31,0.3384,0.2422,0.3604,0.1599,0.2634,0.2111,0.2027,0.5766,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+station_scope,PR rule,all seven countries,"alone, other stations of all seven countries",73,5820.9,48974.3,17,2,27,33,0.3303,0.2407,0.359,0.1581,0.2634,0.2064,0.2027,0.5748,0.7201,0.0,0.0,0.1605,0.4189,0.4595,39.1
+coastal_units,PR rule,allowed,"alone, lumped coastal units allowed",73,6246.1,48974.3,19,2,28,31,0.3384,0.2422,0.3604,0.1599,0.2634,0.2111,0.2027,0.5766,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+coastal_units,PR rule,excluded,"alone, lumped coastal units excluded",73,6071.2,48974.3,18,2,27,29,0.3384,0.2407,0.356,0.1572,0.2634,0.2064,0.2027,0.5695,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+uniqueness,station must be alone (PR rule from this level),5,alone from level 5,73,6246.1,48974.3,19,2,28,31,0.3384,0.2422,0.3604,0.1599,0.2634,0.2111,0.2027,0.5766,0.7201,0.0,0.0,0.1605,0.4218,0.4595,39.7
+uniqueness,stations may share (fixed level),5,"shared, fixed level 5",73,47770.5,119412.9,63,0,47,0,0.8035,0.6111,0.7063,0.3863,0.2634,0.4236,0.2027,0.7533,0.7201,0.1788,0.0,0.1605,0.7624,0.4595,164.3
+uniqueness,station must be alone (PR rule from this level),6,alone from level 6,73,5820.9,46924.1,13,2,26,26,0.3046,0.2159,0.3314,0.1309,0.2634,0.1602,0.2027,0.5356,0.7201,0.0,0.0,0.1605,0.3789,0.4595,39.7
+uniqueness,stations may share (fixed level),6,"shared, fixed level 6",73,11671.8,46924.1,21,0,31,0,0.503,0.2821,0.3938,0.1549,0.2634,0.1894,0.2027,0.5582,0.7201,0.0378,0.0,0.1605,0.4389,0.4595,69.0
+uniqueness,station must be alone (PR rule from this level),7,alone from level 7,73,2488.3,8366.4,0,3,20,6,0.2126,0.113,0.1634,0.058,0.2634,0.0577,0.2027,0.3675,0.7201,0.0,0.0,0.1605,0.2287,0.4595,29.9
+uniqueness,stations may share (fixed level),7,"shared, fixed level 7",73,2904.9,8368.3,0,2,21,0,0.2222,0.1208,0.1701,0.0603,0.2634,0.0609,0.2027,0.3983,0.7201,0.0034,0.0,0.1605,0.2373,0.4595,32.5
+uniqueness,station must be alone (PR rule from this level),8,alone from level 8,73,905.8,7083.3,0,6,17,0,0.0458,0.0716,0.0898,0.03,0.2634,0.0228,0.2027,0.2541,0.7201,0.0,0.0,0.1605,0.1396,0.4595,9.6
+uniqueness,stations may share (fixed level),8,"shared, fixed level 8",73,905.8,7083.3,0,6,17,0,0.0458,0.0716,0.0898,0.03,0.2634,0.0228,0.2027,0.2541,0.7201,0.0,0.0,0.1605,0.1396,0.4595,9.6
+uniqueness,station must be alone (PR rule from this level),9,alone from level 9,73,327.0,1899.7,0,10,13,0,0.0237,0.0371,0.0456,0.0141,0.2634,0.0074,0.2027,0.0979,0.7201,0.0,0.0,0.1605,0.0791,0.4595,0.0
+uniqueness,stations may share (fixed level),9,"shared, fixed level 9",73,327.0,1899.7,0,10,13,0,0.0237,0.0371,0.0456,0.0141,0.2634,0.0074,0.2027,0.0979,0.7201,0.0,0.0,0.1605,0.0791,0.4595,0.0
+downstream,level 7 polygons,0,"downstream 0 km, level 7",73,2904.9,8368.3,0,2,21,0,0.2222,0.1208,0.1701,0.0603,0.2634,0.0609,0.2027,0.3983,0.7201,0.0034,0.0,0.1605,0.2373,0.4595,32.5
+downstream,level 7 polygons,50,"downstream 50 km, level 7",73,2991.3,9390.6,0,1,25,3,0.2222,0.1466,0.2027,0.0701,0.2634,0.0653,0.2027,0.3761,0.7201,0.0044,0.0,0.1605,0.2823,0.4595,54.0
+downstream,level 7 polygons,100,"downstream 100 km, level 7",73,4513.3,15081.3,0,1,27,6,0.2647,0.2003,0.2774,0.0947,0.2634,0.0791,0.2027,0.3498,0.7201,0.0057,0.0,0.1605,0.3923,0.4595,94.4
+downstream,level 7 polygons,200,"downstream 200 km, level 7",73,6454.6,18314.1,0,0,32,21,0.2939,0.2717,0.3611,0.1271,0.2634,0.0984,0.2027,0.3659,0.7201,0.0092,0.0,0.1605,0.5107,0.4595,151.1
+downstream,level 7 polygons,300,"downstream 300 km, level 7",73,7399.5,24516.1,3,0,34,28,0.2939,0.2745,0.3917,0.1584,0.2634,0.1136,0.2027,0.3978,0.7201,0.0118,0.0,0.1605,0.5984,0.4595,188.3
+downstream,level 7 polygons,500,"downstream 500 km, level 7",73,8964.4,32210.2,11,0,34,30,0.3361,0.2798,0.4016,0.185,0.2634,0.1228,0.2027,0.4238,0.7201,0.0315,0.0,0.1605,0.6973,0.4595,188.3
+reach,downstream,50%,"reach 50%, downstream",73,770.8,7683.4,0,0,22,14,0.0581,0.1412,0.2175,0.0837,0.2634,0.0195,0.2027,0.0,0.7201,0.0,0.0,0.1605,0.5218,0.4595,70.8
+reach,downstream,70%,"reach 70%, downstream",73,462.6,5413.1,0,2,19,11,0.0341,0.1245,0.1832,0.0705,0.2634,0.0144,0.2027,0.0,0.7201,0.0,0.0,0.1605,0.4391,0.4595,39.3
+reach,downstream,90%,"reach 90%, downstream",73,237.2,2478.5,0,6,14,1,0.0209,0.0757,0.1064,0.0342,0.2634,0.0081,0.2027,0.0,0.7201,0.0,0.0,0.1605,0.2131,0.4595,10.1
+reach,downstream and upstream main stem,50%,"reach 50%, downstream and upstream main stem",73,1626.4,16152.7,0,0,25,23,0.0983,0.2028,0.2518,0.1057,0.2634,0.0327,0.2027,0.0,0.7201,0.0318,0.0,0.1605,0.6585,0.4595,70.8
+reach,downstream and upstream main stem,70%,"reach 70%, downstream and upstream main stem",73,1002.6,12950.3,0,1,21,18,0.072,0.175,0.2162,0.088,0.2634,0.024,0.2027,0.0,0.7201,0.025,0.0,0.1605,0.5483,0.4595,39.3
+reach,downstream and upstream main stem,90%,"reach 90%, downstream and upstream main stem",73,608.9,5596.7,0,3,15,2,0.0341,0.1104,0.1576,0.0535,0.2634,0.0154,0.2027,0.0,0.7201,0.0063,0.0,0.1605,0.3334,0.4595,10.1
+reach,"both, plus the neighbouring polygons",50%,"reach 50%, both, plus the neighbouring polygons",73,5268.1,49245.1,6,0,33,36,0.3644,0.4379,0.5267,0.2314,0.2634,0.1034,0.2027,0.5349,0.7201,0.0756,0.0,0.1605,0.6933,0.4595,71.4
+reach,"both, plus the neighbouring polygons",70%,"reach 70%, both, plus the neighbouring polygons",73,3863.2,39949.9,1,0,28,31,0.2922,0.3936,0.4795,0.2053,0.2634,0.08,0.2027,0.5514,0.7201,0.0613,0.0,0.1605,0.5927,0.4595,49.8
+reach,"both, plus the neighbouring polygons",90%,"reach 90%, both, plus the neighbouring polygons",73,2180.0,18614.7,0,0,19,19,0.1725,0.2635,0.3861,0.131,0.2634,0.0546,0.2027,0.5293,0.7201,0.0167,0.0,0.1605,0.3921,0.4595,21.0

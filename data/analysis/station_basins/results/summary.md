@@ -11,7 +11,7 @@ Each station gets the largest HydroBASINS basin (levels 4 to 12) that contains i
 
 ## Inputs
 
-- Stations and admin areas: NRW-seed-data at `3639e28ae398088b7a38ff361e4970f2f0dd275d`.
+- Stations and admin areas: NRW-seed-data at `a8300d65ce2918e2f6237b3e977d408959b42d25`.
 - Basins: HydroBASINS v1.c standard, Africa (`af`) and Australasia (`au`), levels 4 to 12. The Philippines is in the Australasia file, not in the Asia file.
 - Flood map: `hazard/flood/flood-extents/data-png/{ISO3}_flood_extent_rp10.png` from the seed repo, flooded where the depth is above zero. The GeoTIFFs in `sources-tif/` are not committed to the seed repo; the PNGs are the same grid.
 
@@ -19,8 +19,8 @@ Each station gets the largest HydroBASINS basin (levels 4 to 12) that contains i
 
 | Country | Stations | Basins found | No basin | Basin under 100 km² | Extends outside country             | Covered today | Covered under rule | Covered, dropping under 100 km² | Today's coverage kept |
 | ------- | -------- | ------------ | -------- | ------------------- | ----------------------------------- | ------------- | ------------------ | ------------------------------- | --------------------- |
-| ETH     | 27       | 27           | -        | G1067               | G1603 G1904 G4951 G4954 G5173       | 13.8%         | 30.8%              | 30.8%                           | 57.0%                 |
-| KEN     | 3        | 3            | -        | -                   | G5142 G5195                         | 4.1%          | 10.4%              | 10.4%                           | 26.9%                 |
+| ETH     | 27       | 27           | -        | G1067               | G1603 G1904 G4951 G4954 G5173       | 13.8%         | 32.2%              | 32.2%                           | 57.9%                 |
+| KEN     | 3        | 3            | -        | -                   | G5142 G5195                         | 4.1%          | 11.2%              | 11.2%                           | 34.7%                 |
 | MWI     | 4        | 4            | -        | G1724               | G1724 G5670 G5694                   | 1.9%          | 20.1%              | 20.1%                           | 55.3%                 |
 | PHL     | 10       | 10           | -        | -                   | G4611                               | 14.3%         | 25.5%              | 25.5%                           | 65.5%                 |
 | SSD     | 1        | 1            | -        | -                   | -                                   | 4.7%          | 2.3%               | 2.3%                            | 3.7%                  |
@@ -44,7 +44,7 @@ Coverage is the share of the country outline (admin level 0) inside the union of
 | ETH     | G1907   |                                | 5     | 33,818    | 1050982500 | 0%              | 100%                           | 199                      | 805                  | area cap: level-4 basin is 144,786 km²                                   |
 | ETH     | G4951   |                                | 7     | 839       | 1070769850 | 37%             | 26%                            | 369                      | 47                   | other station: level-6 basin (11,672 km²) also holds G1045               |
 | ETH     | G4953   | Bahir Dar                      | 6     | 4,264     | 1060765790 | 0%              | 83%                            | 80                       | 46                   | other station: level-5 basin (47,770 km²) also holds G4957, G4965, G4977 |
-| ETH     | G4954   |                                | 6     | 6,350     | 1060769630 | 17%             | 32%                            | 410                      | 125                  | area cap: level-5 basin is 99,445 km²                                    |
+| ETH     | G4954   |                                | 6     | 21,199    | 1060769960 | 1%              | 46%                            | 410                      | 1,171                | area cap: level-5 basin is 99,445 km²                                    |
 | ETH     | G4957   | Nr. BAHIR DAR                  | 7     | 1,870     | 1070742610 | 0%              | 27%                            | 38                       | 74                   | other station: level-6 basin (9,182 km²) also holds G4965                |
 | ETH     | G4965   | Nr. ADDIS ZEMEN                | 7     | 1,587     | 1070740360 | 0%              | 42%                            | 140                      | 96                   | other station: level-6 basin (9,182 km²) also holds G4957                |
 | ETH     | G4977   | Nr. MARAWI                     | 6     | 4,887     | 1060745140 | 0%              | 68%                            | 65                       | 144                  | other station: level-5 basin (47,770 km²) also holds G4953, G4957, G4965 |
@@ -62,7 +62,7 @@ Coverage is the share of the country outline (admin level 0) inside the union of
 | ETH     | G6111   | Shetbe                         | 5     | 7,048     | 1050927240 | 0%              | 78%                            | 12                       | 99                   | area cap: level-4 basin is 149,329 km²                                   |
 | KEN     | G5142   | ATHI MUNYU (3DA02)             | 5     | 46,798    | 1050008570 | 12%             | 36%                            | 659                      | 1,310                | area cap: level-4 basin is 211,436 km²                                   |
 | KEN     | G5195   | NZOIA AT RUAMBWA FERRY (1EF01) | 6     | 21,346    | 1061135480 | 19%             | 100%                           | 95                       | 425                  | area cap: level-5 basin is 119,413 km²                                   |
-| KEN     | G5305   | TANA HOLA (4G04)               | 6     | 1,921     | 1061178800 | 0%              | 6%                             | 1,692                    | 247                  | area cap: level-5 basin is 95,249 km²                                    |
+| KEN     | G5305   | TANA HOLA (4G04)               | 6     | 6,246     | 1061190750 | 0%              | 29%                            | 1,692                    | 355                  | area cap: level-5 basin is 95,249 km²                                    |
 | MWI     | G1724   |                                | 8     | 22        | 1081450700 | 35%             | 2%                             | 149                      | 10                   | other station: level-7 basin (3,210 km²) also holds G2001                |
 | MWI     | G2001   |                                | 8     | 615       | 1081449710 | 0%              | 33%                            | 363                      | 181                  | other station: level-7 basin (3,210 km²) also holds G1724                |
 | MWI     | G5670   | Sinoya South                   | 6     | 4,827     | 1061450800 | 27%             | 79%                            | 2                        | 56                   | other station: level-5 basin (42,826 km²) also holds G1724, G2001, G5694 |
@@ -145,10 +145,10 @@ Admin areas of one station are grouped into parts; two areas are in the same par
 
 - Station has no admin areas in the current mapping: PHL G4608, ZMB G1338
 - Station lies outside the country outline: ETH G5173, UGA G5230
-- Station lies outside its own current admin footprint: ETH G1902, ETH G1907, ETH G4953, ETH G4954, ETH G4977, ETH G4979, ETH G5068, ETH G5076, ETH G5081, ETH G5115, ETH G5141, ETH G5173, ETH G6107, ETH G6108, ETH G6110, ETH G6111, KEN G5142, KEN G5195, UGA G5075, UGA G5230, ZMB G1269, ZMB G1312, ZMB G1340, ZMB G1344, ZMB G1351, ZMB G1353, ZMB G1373, ZMB G5696
+- Station lies outside its own current admin footprint: ETH G1603, ETH G1902, ETH G1907, ETH G4953, ETH G4954, ETH G4977, ETH G4979, ETH G5068, ETH G5076, ETH G5081, ETH G5115, ETH G5141, ETH G5173, ETH G6107, ETH G6108, ETH G6110, ETH G6111, KEN G5142, KEN G5195, UGA G5075, UGA G5230, ZMB G1269, ZMB G1312, ZMB G1340, ZMB G1344, ZMB G1351, ZMB G1353, ZMB G1373, ZMB G5696
 - Basin does not overlap the current footprint at all: ETH G4979, ETH G5068, ETH G5076, ETH G6107, ZMB G1312, ZMB G1340, ZMB G1373, ZMB G5696
-- Station sits at the downstream end of its basin, so the basin is almost all upstream of it (the finest polygon at the station drains at least 95% of what the basin outlet drains): ETH G1045, ETH G1067, ETH G1074, ETH G1902, ETH G1904, ETH G4951, ETH G4979, ETH G5115, ETH G5141, ETH G6107, ETH G6108, KEN G5305, MWI G1724, MWI G5694, PHL G1966, PHL G1969, PHL G1970, PHL G5368, SSD G5100, UGA G5075, ZMB G1265, ZMB G1338, ZMB G1340, ZMB G1351, ZMB G1352, ZMB G1353, ZMB G1361, ZMB G1373
-- Station is on a small tributary or headwater of a much larger basin (the finest polygon at the station drains under 10% of what the basin outlet drains): ETH G1901, ETH G4954, PHL G1967, PHL G4611, UGA G5160, UGA G5230, ZMB G1264, ZMB G1344, ZMB G5696
+- Station sits at the downstream end of its basin, so the basin is almost all upstream of it (the finest polygon at the station drains at least 95% of what the basin outlet drains): ETH G1045, ETH G1067, ETH G1074, ETH G1902, ETH G1904, ETH G4951, ETH G4954, ETH G4979, ETH G5115, ETH G5141, ETH G6107, ETH G6108, MWI G1724, MWI G5694, PHL G1969, PHL G1970, PHL G5368, SSD G5100, UGA G5075, ZMB G1265, ZMB G1338, ZMB G1340, ZMB G1351, ZMB G1352, ZMB G1353, ZMB G1361, ZMB G1373
+- Station is on a small tributary or headwater of a much larger basin (the finest polygon at the station drains under 10% of what the basin outlet drains): ETH G1901, ETH G5173, PHL G1966, PHL G1967, PHL G4611, UGA G5160, UGA G5230, ZMB G1264, ZMB G1344, ZMB G5696
 - Basin is a lumped coastal unit (HydroBASINS `COAST` = 1), i.e. several small independent catchments: PHL G4611
 - Basin polygon has more than one part: PHL G4611
 - Basin size is set by a neighbouring station rather than by the area cap: ETH G1045, ETH G1067, ETH G1074, ETH G4951, ETH G4953, ETH G4957, ETH G4965, ETH G4977, ETH G5068, ETH G5076, ETH G6107, ETH G6108, MWI G1724, MWI G2001, MWI G5670, MWI G5694, PHL G1969, PHL G1970, PHL G4608, PHL G4945, PHL G5368, PHL G5369, UGA G5075, UGA G5189, UGA G5196, UGA G5220, UGA G5227, ZMB G1312, ZMB G1320, ZMB G1338, ZMB G1352
@@ -158,7 +158,7 @@ Admin areas of one station are grouped into parts; two areas are in the same par
 ## Before-and-after figures
 
 - [ETH_G1074_before_after.png](./before-after/ETH_G1074_before_after.png): Rule joins what the admin areas split. Today's footprint is two parts 35 km apart, and the flooded river stretch between them is left out. The basin follows the river through both parts.
-- [KEN_G5305_before_after.png](./before-after/KEN_G5305_before_after.png): Rule loses the floodplain. Today's footprint follows the lower Tana down to the delta. The station sits at the downstream end of its basin, and the next coarser basin is over the area cap, so the lower Tana and the delta end up in no basin.
+- [KEN_G5305_before_after.png](./before-after/KEN_G5305_before_after.png): Rule loses the floodplain. Today's footprint follows the lower Tana down to the delta. The basin holds a side catchment and only a short stretch below the station, and the next coarser basin is over the area cap, so the lower Tana and the delta end up in no basin.
 - [ZMB_G1353_before_after.png](./before-after/ZMB_G1353_before_after.png): Old and new do not overlap at all. Today's footprint is two parts 95 km apart, and neither holds the station. The basin lies between the two parts, around the station.
 
 ## Maps

@@ -1,14 +1,17 @@
 """Vary the station-to-basin rule one choice at a time and measure every variant.
 
 Analysis for spike AB#42674. Starts from the rule of draft PR #99 (see
-initial_rule.py) and measures each variant on the same numbers: unit size,
-dependence on other stations, and agreement with today's admin-area footprints
-and the 10-year flood map.
+initial_rule.py), adds rules that follow the station's own river (reach rules),
+and measures each variant on the same numbers: the share of the 10-year flood map
+inside a unit (gain), the share of a unit's flood map on rivers other than the
+station's own (cost), checks on unit size and on dependence on other stations,
+and agreement with today's admin-area footprints.
 
     uv run python -m analysis.station_basins.rule_sensitivity
 """
 
 import argparse
+from collections import Counter
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -44,16 +47,45 @@ START_LEVELS = [4, 5, 6, 7, 8, 9]
 AREA_CAPS_KM2: list[float | None] = [5_000, 10_000, 20_000, 50_000, 100_000, None]
 MINIMUM_AREAS_KM2 = [0, 100, 250, 500, 1_000, 2_500]
 SHARED_LEVELS = [5, 6, 7, 8, 9]
-TRACE_LEVELS = [7, 8, 10, 12]
+TRACE_LEVELS = [7]
 TRACE_DISTANCES_KM = [0, 50, 100, 200, 300, 500]
+# Reach rules follow the river on the finest level. A reach stops where the
+# station carries less than this share of the river's upstream area.
+REACH_LEVEL = initial_rule.MAX_LEVEL
+REACH_SHARES = [0.5, 0.7, 0.9]
 
-# The rules shown side by side in the country figures: the PR rule as it is, and
-# the candidate that follows from the sensitivity analysis.
+
+@dataclass(frozen=True)
+class ReachSeries:
+    label: str
+    include_upstream: bool
+    include_neighbours: bool
+
+
+REACH_SERIES = [
+    ReachSeries("downstream", include_upstream=False, include_neighbours=False),
+    ReachSeries(
+        "downstream and upstream main stem",
+        include_upstream=True,
+        include_neighbours=False,
+    ),
+    ReachSeries(
+        "both, plus the neighbouring polygons",
+        include_upstream=True,
+        include_neighbours=True,
+    ),
+]
+
+# The rules shown side by side in the country figures: the PR rule as it is, the
+# interim candidate (in NRW #554), and the reach candidate.
 BASELINE_RULE = f"alone, start level {BASELINE_START_LEVEL}"
-CANDIDATE_RULE = "downstream 200 km, level 7"
+INTERIM_CANDIDATE_RULE = "downstream 200 km, level 7"
+REACH_CANDIDATE_SHARE = 0.5
+REACH_CANDIDATE_RULE = f"reach {REACH_CANDIDATE_SHARE:.0%}, {REACH_SERIES[1].label}"
 COUNTRY_FIGURE_RULES: dict[str, str] = {
     BASELINE_RULE: "PR rule: largest basin with the station alone",
-    CANDIDATE_RULE: "Candidate: level-7 polygon plus 200 km downstream",
+    INTERIM_CANDIDATE_RULE: "Interim: level-7 polygon plus 200 km downstream",
+    REACH_CANDIDATE_RULE: "Reach: the station's river while it carries ≥50%",
 }
 
 # A polygon is one HydroBASINS polygon: (level, HYBAS_ID). A unit is the area
@@ -66,6 +98,7 @@ class RuleKind(StrEnum):
     LARGEST_ALONE = "largest_alone"
     FIXED_LEVEL = "fixed_level"
     DOWNSTREAM_TRACE = "downstream_trace"
+    REACH = "reach"
 
 
 class Dimension(StrEnum):
@@ -76,6 +109,7 @@ class Dimension(StrEnum):
     COASTAL_UNITS = "coastal_units"
     UNIQUENESS = "uniqueness"
     DOWNSTREAM = "downstream"
+    REACH = "reach"
 
 
 @dataclass(frozen=True)
@@ -94,6 +128,10 @@ class Rule:
     # FIXED_LEVEL and DOWNSTREAM_TRACE.
     level: int = 0
     distance_km: float = 0
+    # REACH.
+    share: float = 0
+    include_upstream: bool = False
+    include_neighbours: bool = False
 
 
 @dataclass
@@ -113,6 +151,15 @@ class Context:
     occupants: dict[Polygon, list[str]]
     # level -> basins indexed by HYBAS_ID
     basins: dict[int, gpd.GeoDataFrame]
+    # finest-level polygon -> the finest-level polygons that drain into it
+    upstream_polygons: dict[int, list[int]]
+    # station code -> its river on the finest level: everything downstream of the
+    # station's polygon, and upstream along the main stem (the largest upstream area)
+    own_river: dict[str, frozenset[int]]
+    # station code -> the finest-level polygons from the station's down to the river's end
+    downstream_chain: dict[str, list[int]]
+    # polygon at any level -> the finest-level polygons inside it (by PFAF_ID)
+    finest_polygons: dict[Polygon, frozenset[int]]
 
 
 @dataclass
@@ -129,6 +176,13 @@ class CountryRasters:
     polygon_masks: dict[Polygon, tuple[slice, slice, np.ndarray] | None] = field(
         default_factory=dict
     )
+    # finest-level polygon -> flood map inside it and inside the country
+    flooded_per_finest_polygon_km2: dict[int, float] = field(default_factory=dict)
+    # station code -> flood map in its current footprint that lies on its own river
+    flooded_in_footprint_on_own_river_km2: dict[str, float] = field(
+        default_factory=dict
+    )
+    flooded_in_two_or_more_footprints_km2: float = 0.0
 
 
 def main() -> None:
@@ -148,8 +202,10 @@ def main() -> None:
     country_rows: list[dict] = []
     for country in context.countries.values():
         rasters = _build_country_rasters(country, seed_repository_root)
+        _measure_finest_polygons(country, context, rasters)
+        country_station_rows: list[dict] = []
         for rule in rules:
-            station_rows.extend(
+            country_station_rows.extend(
                 _measure_stations(
                     rule,
                     country,
@@ -164,6 +220,7 @@ def main() -> None:
                     rule, country, context, rasters, assignments[rule.name]
                 )
             )
+        station_rows.extend(country_station_rows)
         _plot_country_comparison(
             country,
             context,
@@ -175,6 +232,7 @@ def main() -> None:
                 if row["country"] == country.country_code
                 and row["rule"] in COUNTRY_FIGURE_RULES
             },
+            pd.DataFrame(country_station_rows),
         )
         print(f"{country.country_code}: measured {len(rules)} rules")
 
@@ -284,6 +342,21 @@ def _define_rules() -> list[Rule]:
                     distance_km=distance_km,
                 )
             )
+    for series in REACH_SERIES:
+        for share in REACH_SHARES:
+            rules.append(
+                Rule(
+                    name=f"reach {share:.0%}, {series.label}",
+                    dimension=Dimension.REACH,
+                    series=series.label,
+                    parameter=f"{share:.0%}",
+                    kind=RuleKind.REACH,
+                    level=REACH_LEVEL,
+                    share=share,
+                    include_upstream=series.include_upstream,
+                    include_neighbours=series.include_neighbours,
+                )
+            )
     return rules
 
 
@@ -308,6 +381,8 @@ def _assign_station(
         return None if location is None else ((rule.level, location.hybas_id),)
     if rule.kind == RuleKind.DOWNSTREAM_TRACE:
         return _trace_downstream(rule, context, station_code, consider_other_stations)
+    if rule.kind == RuleKind.REACH:
+        return _trace_reach(rule, context, station_code, consider_other_stations)
 
     for level in range(rule.start_level, initial_rule.MAX_LEVEL + 1):
         location = context.locations.get((station_code, level))
@@ -363,6 +438,71 @@ def _trace_downstream(
     return tuple((rule.level, hybas_id) for hybas_id in chain)
 
 
+def _trace_reach(
+    rule: Rule, context: Context, station_code: str, stop_at_stations: bool
+) -> Unit | None:
+    """The station's polygon and its river, as far as the station dominates it.
+
+    Downstream: while the station's upstream area is at least `rule.share` of the
+    river's. Upstream (optional): along the main stem, while it carries at least
+    `rule.share` of the station's upstream area. Both stop at a polygon that holds
+    another station, at the river's end and at the edge of the loaded data.
+    """
+    location = context.locations.get((station_code, REACH_LEVEL))
+    if location is None:
+        return None
+    basins = context.basins[REACH_LEVEL]
+    start = location.hybas_id
+    station_upstream_area = float(basins.at[start, "UP_AREA"])
+
+    def held_by_other_station(hybas_id: int) -> bool:
+        return stop_at_stations and bool(context.occupants.get((REACH_LEVEL, hybas_id)))
+
+    chain = [start]
+    current = int(basins.at[start, "NEXT_DOWN"])
+    while (
+        current != 0
+        and current in basins.index
+        and station_upstream_area / float(basins.at[current, "UP_AREA"]) >= rule.share
+        and not held_by_other_station(current)
+    ):
+        chain.append(current)
+        current = int(basins.at[current, "NEXT_DOWN"])
+
+    if rule.include_upstream:
+        current = start
+        while True:
+            main_stem = _main_stem_upstream(context, current)
+            if (
+                main_stem is None
+                or float(basins.at[main_stem, "UP_AREA"]) / station_upstream_area
+                < rule.share
+                or held_by_other_station(main_stem)
+            ):
+                break
+            chain.append(main_stem)
+            current = main_stem
+
+    if rule.include_neighbours:
+        on_path = set(chain)
+        path = shapely.union_all(list(basins.loc[chain, "geometry"]))
+        for position in basins.sindex.query(path, predicate="intersects"):
+            neighbour = int(basins.index[position])
+            if neighbour not in on_path and not held_by_other_station(neighbour):
+                chain.append(neighbour)
+                on_path.add(neighbour)
+    return tuple((REACH_LEVEL, hybas_id) for hybas_id in chain)
+
+
+def _main_stem_upstream(context: Context, hybas_id: int) -> int | None:
+    """The polygon upstream with the largest upstream area, if any."""
+    upstream = context.upstream_polygons.get(hybas_id)
+    if not upstream:
+        return None
+    basins = context.basins[REACH_LEVEL]
+    return max(upstream, key=lambda candidate: float(basins.at[candidate, "UP_AREA"]))
+
+
 # --- Inputs -------------------------------------------------------------------
 
 
@@ -397,17 +537,69 @@ def _build_context(seed_root: Path, basins_directory: Path) -> Context:
                 hybas_id, float(row.SUB_AREA), bool(row.COAST)
             )
             occupants.setdefault((level, hybas_id), []).append(row.stationCode)
-    return Context(
+    basins_by_id = {
+        level: basins.set_index("HYBAS_ID") for level, basins in merged.items()
+    }
+    finest = basins_by_id[REACH_LEVEL]
+    upstream_polygons: dict[int, list[int]] = {}
+    for hybas_id, next_down in zip(finest.index, finest["NEXT_DOWN"], strict=True):
+        if int(next_down) != 0:
+            upstream_polygons.setdefault(int(next_down), []).append(int(hybas_id))
+    context = Context(
         countries=countries,
         station_country=dict(
             zip(stations["stationCode"], stations["country"], strict=True)
         ),
         locations=locations,
         occupants=occupants,
-        basins={
-            level: basins.set_index("HYBAS_ID") for level, basins in merged.items()
-        },
+        basins=basins_by_id,
+        upstream_polygons=upstream_polygons,
+        own_river={},
+        downstream_chain={},
+        finest_polygons=_group_finest_polygons(basins_by_id),
     )
+    for station_code in context.station_country:
+        location = locations.get((station_code, REACH_LEVEL))
+        if location is None:
+            continue
+        downstream = [location.hybas_id]
+        current = int(finest.at[location.hybas_id, "NEXT_DOWN"])
+        while current != 0 and current in finest.index:
+            downstream.append(current)
+            current = int(finest.at[current, "NEXT_DOWN"])
+        upstream: list[int] = []
+        main_stem = _main_stem_upstream(context, location.hybas_id)
+        while main_stem is not None:
+            upstream.append(main_stem)
+            main_stem = _main_stem_upstream(context, main_stem)
+        context.downstream_chain[station_code] = downstream
+        context.own_river[station_code] = frozenset(downstream + upstream)
+    return context
+
+
+def _group_finest_polygons(
+    basins: dict[int, gpd.GeoDataFrame],
+) -> dict[Polygon, frozenset[int]]:
+    """Each polygon's finest-level polygons. HydroBASINS levels nest: the first n
+    digits of a polygon's Pfafstetter code (PFAF_ID) are its code at level n."""
+    finest = basins[REACH_LEVEL]
+    finest_codes = finest["PFAF_ID"].astype("int64").astype(str)
+    grouped: dict[Polygon, frozenset[int]] = {}
+    for level, level_basins in basins.items():
+        code_to_id = {
+            str(int(code)): int(hybas_id)
+            for hybas_id, code in zip(
+                level_basins.index, level_basins["PFAF_ID"], strict=True
+            )
+        }
+        members: dict[int, set[int]] = {}
+        for hybas_id, code in zip(finest.index, finest_codes, strict=True):
+            parent = code_to_id.get(code[:level])
+            if parent is not None:
+                members.setdefault(parent, set()).add(int(hybas_id))
+        for parent, children in members.items():
+            grouped[(level, parent)] = frozenset(children)
+    return grouped
 
 
 def _build_country_rasters(
@@ -482,6 +674,76 @@ def _rasterise(
     return slice(row_start, row_stop), slice(column_start, column_stop), mask
 
 
+def _measure_finest_polygons(
+    country: initial_rule.CountryInputs, context: Context, rasters: CountryRasters
+) -> None:
+    """The flood map per finest-level polygon, and per station the part of its
+    current footprint's flood map that lies on its own river."""
+    finest = context.basins[REACH_LEVEL]
+    cache_path = (
+        MASK_CACHE_DIRECTORY
+        / f"{country.country_code}_flooded_per_level_{REACH_LEVEL}.npz"
+    )
+    if cache_path.exists():
+        cached = np.load(cache_path)
+        rasters.flooded_per_finest_polygon_km2 = dict(
+            zip(
+                cached["hybas_ids"].tolist(),
+                cached["flooded_km2"].tolist(),
+                strict=True,
+            )
+        )
+    else:
+        positions = finest.sindex.query(
+            country.outline.envelope, predicate="intersects"
+        )
+        for position in positions:
+            hybas_id = int(finest.index[position])
+            window = _rasterise(finest.geometry.iloc[position], rasters)
+            if window is None:
+                continue
+            rows_slice, columns_slice, mask = window
+            flooded = _area_km2(
+                mask & rasters.flooded[rows_slice, columns_slice], rows_slice, rasters
+            )
+            if flooded > 0:
+                rasters.flooded_per_finest_polygon_km2[hybas_id] = flooded
+        np.savez_compressed(
+            cache_path,
+            hybas_ids=np.array(
+                list(rasters.flooded_per_finest_polygon_km2), dtype=np.int64
+            ),
+            flooded_km2=np.array(list(rasters.flooded_per_finest_polygon_km2.values())),
+        )
+
+    for station_code, footprint in rasters.footprints.items():
+        on_own_river = 0.0
+        for hybas_id in context.own_river.get(station_code, ()):
+            if hybas_id not in rasters.flooded_per_finest_polygon_km2:
+                continue
+            window = _rasterise(finest.at[hybas_id, "geometry"], rasters)
+            if window is None:
+                continue
+            overlap = _overlap(window, footprint)
+            if overlap is not None:
+                overlap_rows, overlap_columns, overlap_mask = overlap
+                on_own_river += _area_km2(
+                    overlap_mask & rasters.flooded[overlap_rows, overlap_columns],
+                    overlap_rows,
+                    rasters,
+                )
+        rasters.flooded_in_footprint_on_own_river_km2[station_code] = on_own_river
+
+    footprint_count = np.zeros(rasters.in_country.shape, dtype=np.uint8)
+    for rows_slice, columns_slice, mask in rasters.footprints.values():
+        footprint_count[rows_slice, columns_slice] += mask
+    rasters.flooded_in_two_or_more_footprints_km2 = _area_km2(
+        rasters.flooded & (footprint_count >= 2),
+        slice(0, footprint_count.shape[0]),
+        rasters,
+    )
+
+
 # --- Measuring ----------------------------------------------------------------
 
 
@@ -510,6 +772,9 @@ def _measure_stations(
             row["footprint_area_km2"] = _area_km2(mask, rows_slice, rasters)
             row["flooded_in_footprint_km2"] = _area_km2(
                 mask & rasters.flooded[rows_slice, columns_slice], rows_slice, rasters
+            )
+            row["flooded_in_footprint_on_own_river_km2"] = (
+                rasters.flooded_in_footprint_on_own_river_km2.get(station_code, 0.0)
             )
         if unit is not None:
             in_country = in_footprint = flooded = flooded_in_footprint = 0.0
@@ -553,6 +818,7 @@ def _measure_stations(
                     ),
                     "depends_on_other_stations": unit != assignment_alone[station_code],
                     "flooded_in_unit_km2": flooded,
+                    **_measure_own_river(station_code, unit, context, rasters),
                 }
             )
             if footprint is not None:
@@ -562,6 +828,43 @@ def _measure_stations(
                 row["flooded_in_both_km2"] = flooded_in_footprint
         rows.append(row)
     return rows
+
+
+def _measure_own_river(
+    station_code: str, unit: Unit, context: Context, rasters: CountryRasters
+) -> dict:
+    """The unit's flood map, split into on and off the station's own river, and
+    how far the unit follows the river downstream."""
+    finest = _finest_polygons_of(unit, context)
+    flooded_per_polygon = rasters.flooded_per_finest_polygon_km2
+    own_river = context.own_river.get(station_code, frozenset())
+    downstream = [
+        hybas_id
+        for hybas_id in context.downstream_chain.get(station_code, [])
+        if hybas_id in finest
+    ]
+    distance_to_sink = context.basins[REACH_LEVEL]["DIST_SINK"]
+    return {
+        "flooded_in_unit_by_polygon_km2": sum(
+            flooded_per_polygon.get(hybas_id, 0.0) for hybas_id in finest
+        ),
+        "flooded_in_unit_on_own_river_km2": sum(
+            flooded_per_polygon.get(hybas_id, 0.0) for hybas_id in finest & own_river
+        ),
+        "downstream_length_km": (
+            float(
+                distance_to_sink.at[downstream[0]] - distance_to_sink.at[downstream[-1]]
+            )
+            if downstream
+            else np.nan
+        ),
+    }
+
+
+def _finest_polygons_of(unit: Unit, context: Context) -> frozenset[int]:
+    return frozenset().union(
+        *(context.finest_polygons.get(polygon, frozenset()) for polygon in unit)
+    )
 
 
 def _measure_country(
@@ -595,6 +898,29 @@ def _measure_country(
             rasters,
         )
     everything = slice(0, rasters.in_country.shape[0])
+    station_codes = [
+        station_code
+        for station_code in country.stations["stationCode"]
+        if station_code in context.own_river
+    ]
+    station_rivers = frozenset().union(
+        *(context.own_river[station_code] for station_code in station_codes)
+    )
+    station_rivers_in_units = frozenset().union(
+        *(
+            _finest_polygons_of(assignment[station_code], context)
+            & context.own_river[station_code]
+            for station_code in station_codes
+            if assignment[station_code] is not None
+        )
+    )
+    flooded_per_polygon = rasters.flooded_per_finest_polygon_km2
+    stations_per_finest_polygon = Counter(
+        hybas_id
+        for station_code in country.stations["stationCode"]
+        if assignment[station_code] is not None
+        for hybas_id in _finest_polygons_of(assignment[station_code], context)
+    )
     return {
         "rule": rule.name,
         "country": country.country_code,
@@ -607,6 +933,22 @@ def _measure_country(
         ),
         "flooded_covered_by_units_km2": flooded,
         "flooded_covered_by_both_km2": flooded_in_today,
+        "flooded_in_two_or_more_units_km2": sum(
+            rasters.flooded_per_finest_polygon_km2.get(hybas_id, 0.0)
+            for hybas_id, count in stations_per_finest_polygon.items()
+            if count >= 2
+        ),
+        "flooded_in_two_or_more_footprints_today_km2": (
+            rasters.flooded_in_two_or_more_footprints_km2
+        ),
+        # The flood map on the stations' own rivers: what a station can claim
+        "flooded_on_station_rivers_km2": sum(
+            flooded_per_polygon.get(hybas_id, 0.0) for hybas_id in station_rivers
+        ),
+        "flooded_on_station_rivers_in_own_unit_km2": sum(
+            flooded_per_polygon.get(hybas_id, 0.0)
+            for hybas_id in station_rivers_in_units
+        ),
     }
 
 
@@ -714,6 +1056,37 @@ def _summarise_rules(
                     "covered_today_km2"
                 ].sum()
                 / countries["country_area_km2"].sum(),
+                # Cost: the part of a unit's flood map on rivers other than the station's
+                "share_of_unit_flood_on_other_rivers": 1
+                - stations["flooded_in_unit_on_own_river_km2"].sum()
+                / stations["flooded_in_unit_by_polygon_km2"].sum(),
+                "share_of_footprint_flood_on_other_rivers_today": 1
+                - stations["flooded_in_footprint_on_own_river_km2"].sum()
+                / stations["flooded_in_footprint_km2"].sum(),
+                "share_of_flood_map_in_two_or_more_units": countries[
+                    "flooded_in_two_or_more_units_km2"
+                ].sum()
+                / countries["flood_map_km2"].sum(),
+                "share_of_flood_map_in_two_or_more_footprints_today": countries[
+                    "flooded_in_two_or_more_footprints_today_km2"
+                ].sum()
+                / countries["flood_map_km2"].sum(),
+                "share_of_flood_map_on_station_rivers": countries[
+                    "flooded_on_station_rivers_km2"
+                ].sum()
+                / countries["flood_map_km2"].sum(),
+                "share_of_station_river_flood_in_own_unit": countries[
+                    "flooded_on_station_rivers_in_own_unit_km2"
+                ].sum()
+                / countries["flooded_on_station_rivers_km2"].sum(),
+                # Today's footprints do not overlap, so the sum over stations is the union
+                "share_of_station_river_flood_in_own_footprint_today": stations[
+                    "flooded_in_footprint_on_own_river_km2"
+                ].sum()
+                / countries["flooded_on_station_rivers_km2"].sum(),
+                "median_downstream_length_km": stations[
+                    "downstream_length_km"
+                ].median(),
             }
         )
     return pd.DataFrame(summaries)
@@ -747,29 +1120,47 @@ DIMENSION_TITLES: dict[Dimension, tuple[str, str]] = {
         "HydroBASINS level",
     ),
     Dimension.DOWNSTREAM: (
-        "Direction: add the polygons downstream of the station",
+        "Direction: add the level-7 polygons downstream of the station",
         "Distance followed downstream in km (0 is the station's own polygon)",
     ),
+    Dimension.REACH: (
+        "Reach: follow the station's own river while the station dominates it",
+        "Stop below this share of the river's upstream area",
+    ),
 }
-PANELS: list[tuple[str, str, bool]] = [
-    ("median_unit_area_km2", "Median unit area (km²)", False),
-    ("largest_unit_area_km2", "Largest unit area (km²)", False),
+# (column, title, is a share, reference column for today's footprints or None)
+PANELS: list[tuple[str, str, bool, str | None]] = [
+    (
+        "share_of_station_river_flood_in_own_unit",
+        "Gain: flood map on the stations' rivers inside the own unit",
+        True,
+        "share_of_station_river_flood_in_own_footprint_today",
+    ),
+    (
+        "share_of_unit_flood_on_other_rivers",
+        "Cost: share of a unit's flood map on other rivers",
+        True,
+        "share_of_footprint_flood_on_other_rivers_today",
+    ),
+    (
+        "share_of_flood_map_in_two_or_more_units",
+        "Overlap: share of the flood map in two or more units",
+        True,
+        "share_of_flood_map_in_two_or_more_footprints_today",
+    ),
     (
         "stations_without_usable_unit",
-        "Stations with no unit or one under 100 km²",
+        "Check: stations with no unit or one under 100 km²",
         False,
+        None,
     ),
     (
         "stations_depending_on_other_stations",
-        "Stations whose unit depends on other stations",
+        "Check: stations whose unit depends on other stations",
         False,
+        None,
     ),
-    (
-        "country_flooded_area_kept",
-        "Flooded area covered today that stays covered",
-        True,
-    ),
-    ("share_of_flood_map_in_units", "Share of the whole flood map inside a unit", True),
+    ("median_unit_area_km2", "Context: median unit area (km²)", False, None),
 ]
 SERIES_COLOURS = ["#0b5cad", "#d1495b", "#2e933c", "#8a6d1c"]
 COUNT_COLUMNS = {"stations_without_usable_unit", "stations_depending_on_other_stations"}
@@ -789,7 +1180,7 @@ def _plot_dimension(dimension: Dimension, per_rule: pd.DataFrame) -> None:
         2, 3, figsize=initial_rule.FIGURE_SIZE_INCHES, dpi=initial_rule.FIGURE_DPI
     )
     figure.suptitle(title, x=0.02, y=0.975, ha="left", fontsize=17, fontweight="bold")
-    for axes, (column, panel_title, is_share) in zip(
+    for axes, (column, panel_title, is_share, today_column) in zip(
         axes_grid.flat, PANELS, strict=True
     ):
         for (series, series_rules), colour in zip(
@@ -810,9 +1201,9 @@ def _plot_dimension(dimension: Dimension, per_rule: pd.DataFrame) -> None:
             linestyle=(0, (4, 3)),
             label="PR rule as it is",
         )
-        if column == "share_of_flood_map_in_units":
+        if today_column is not None:
             axes.axhline(
-                baseline["share_of_flood_map_in_footprints_today"],
+                baseline[today_column],
                 color="#8a6d1c",
                 linewidth=1,
                 linestyle=(0, (1, 2)),
@@ -820,7 +1211,9 @@ def _plot_dimension(dimension: Dimension, per_rule: pd.DataFrame) -> None:
             )
         axes.set_title(panel_title, fontsize=12, loc="left")
         axes.set_ylim(bottom=0)
-        if is_share:
+        if is_share and column == "share_of_flood_map_in_two_or_more_units":
+            axes.yaxis.set_major_formatter(lambda value, _: f"{value:.1%}")
+        elif is_share:
             axes.yaxis.set_major_formatter(lambda value, _: f"{value:.0%}")
         else:
             axes.yaxis.set_major_formatter(lambda value, _: f"{value:,.0f}")
@@ -830,7 +1223,7 @@ def _plot_dimension(dimension: Dimension, per_rule: pd.DataFrame) -> None:
         axes.grid(axis="y", color="#e0e0e0", linewidth=0.8)
         axes.spines[["top", "right"]].set_visible(False)
         axes.set_xlabel(x_label, fontsize=9.5)
-    handles, labels = axes_grid.flat[-1].get_legend_handles_labels()
+    handles, labels = axes_grid.flat[0].get_legend_handles_labels()
     figure.legend(
         handles,
         labels,
@@ -861,45 +1254,41 @@ TRADE_OFF_FAMILIES: list[tuple[str, Dimension, str | None, str]] = [
     (
         "Level-7 polygons, 0 to 500 km downstream",
         Dimension.DOWNSTREAM,
-        "level 7 polygons",
-        "#0b5cad",
-    ),
-    (
-        "Level-8 polygons, 0 to 500 km downstream",
-        Dimension.DOWNSTREAM,
-        "level 8 polygons",
-        "#2e933c",
-    ),
-    (
-        "Level-12 polygons, 0 to 500 km downstream",
-        Dimension.DOWNSTREAM,
-        "level 12 polygons",
+        None,
         "#8a6d1c",
+    ),
+    *(
+        (f"Reach, {series.label}, 50 to 90%", Dimension.REACH, series.label, colour)
+        for series, colour in zip(
+            REACH_SERIES, ["#0b5cad", "#2e933c", "#7b3fa0"], strict=True
+        )
     ),
 ]
 
 
 def _plot_trade_off(per_rule: pd.DataFrame) -> None:
-    """Every variant on two axes: how much land it maps to stations, and how much
-    of the flooded area covered today it keeps."""
+    """Every variant on two axes: how much of the flood map its units hold (gain),
+    and how much of their flood map lies on rivers other than the station's (cost)."""
     figure, axes = plt.subplots(
         figsize=initial_rule.FIGURE_SIZE_INCHES, dpi=initial_rule.FIGURE_DPI
     )
     figure.suptitle(
-        "All variants: land mapped to stations against today's flooded area kept",
+        "All variants: the station's own river covered, against flood map on other rivers",
         x=0.02,
         y=0.975,
         ha="left",
         fontsize=17,
         fontweight="bold",
     )
+    x_column = "share_of_unit_flood_on_other_rivers"
+    y_column = "share_of_station_river_flood_in_own_unit"
     for label, dimension, series, colour in TRADE_OFF_FAMILIES:
         family = per_rule[per_rule["dimension"] == dimension.value]
         if series is not None:
             family = family[family["series"] == series]
         axes.plot(
-            family["share_of_land_in_units"],
-            family["country_flooded_area_kept"],
+            family[x_column],
+            family[y_column],
             marker="o",
             markersize=5,
             linewidth=1.8,
@@ -909,20 +1298,46 @@ def _plot_trade_off(per_rule: pd.DataFrame) -> None:
         for row in family.iloc[[0, -1]].itertuples():
             axes.annotate(
                 row.parameter,
-                (row.share_of_land_in_units, row.country_flooded_area_kept),
+                (getattr(row, x_column), getattr(row, y_column)),
                 xytext=(5, 4),
                 textcoords="offset points",
                 fontsize=8.5,
                 color=colour,
             )
-    for rule_name, marker_label, colour in (
-        (BASELINE_RULE, "PR rule as it is", "black"),
-        (CANDIDATE_RULE, "Candidate: level 7, 200 km downstream", "#0b5cad"),
+    baseline = per_rule[per_rule["rule"] == BASELINE_RULE].iloc[0]
+    for x_value, y_value, marker_label, colour in (
+        (
+            baseline["share_of_footprint_flood_on_other_rivers_today"],
+            baseline["share_of_station_river_flood_in_own_footprint_today"],
+            "Today's footprints",
+            "#f2c14e",
+        ),
+        *(
+            (
+                rule[x_column],
+                rule[y_column],
+                marker_label,
+                colour,
+            )
+            for rule_name, marker_label, colour in (
+                (BASELINE_RULE, "PR rule as it is", "black"),
+                (
+                    INTERIM_CANDIDATE_RULE,
+                    "Interim: level 7, 200 km downstream",
+                    "#8a6d1c",
+                ),
+                (
+                    REACH_CANDIDATE_RULE,
+                    "Reach: 50%, with upstream main stem",
+                    "#2e933c",
+                ),
+            )
+            for rule in [per_rule[per_rule["rule"] == rule_name].iloc[0]]
+        ),
     ):
-        rule = per_rule[per_rule["rule"] == rule_name].iloc[0]
         axes.scatter(
-            rule["share_of_land_in_units"],
-            rule["country_flooded_area_kept"],
+            x_value,
+            y_value,
             marker="*",
             s=420,
             color=colour,
@@ -931,37 +1346,27 @@ def _plot_trade_off(per_rule: pd.DataFrame) -> None:
             zorder=5,
             label=marker_label,
         )
-    today = per_rule["share_of_land_in_footprints_today"].iloc[0]
-    axes.axvline(today, color="#8a6d1c", linewidth=1, linestyle=(0, (1, 2)))
-    axes.annotate(
-        f"Today's footprints: {today:.0%} of the land,\n100% kept by definition",
-        (today, 0.02),
-        xytext=(6, 0),
-        textcoords="offset points",
-        fontsize=10,
-        color="#8a6d1c",
-    )
     axes.set_xlabel(
-        "Share of the land of the seven countries mapped to a station", fontsize=12
+        "Cost: share of the units' flood map on rivers other than the station's own",
+        fontsize=12,
     )
     axes.set_ylabel(
-        "Share of the flooded area covered today that stays covered", fontsize=12
+        "Gain: share of the flood map on the stations' rivers\ninside the station's own unit",
+        fontsize=12,
     )
     axes.xaxis.set_major_formatter(lambda value, _: f"{value:.0%}")
     axes.yaxis.set_major_formatter(lambda value, _: f"{value:.0%}")
-    axes.set_xlim(0, 0.45)
-    axes.set_ylim(0, 0.75)
+    axes.set_xlim(-0.02, 1)
+    axes.set_ylim(0, 1)
     axes.grid(color="#e0e0e0", linewidth=0.8)
     axes.spines[["top", "right"]].set_visible(False)
-    axes.legend(loc="lower right", fontsize=11, frameon=False)
+    axes.legend(loc="lower right", fontsize=10.5, frameon=False)
     figure.tight_layout(rect=(0, 0, 1, 0.94))
     path = CHARTS_DIRECTORY / "trade_off.png"
     figure.savefig(path)
     plt.close(figure)
     print(f"Wrote {path}")
 
-
-# --- Country figures --------------------------------------------------------------
 
 FLOOD_MAP_COLOUR = "#5b8fc7"
 UNIT_FILL_ALPHA = 0.6
@@ -973,32 +1378,38 @@ def _plot_country_comparison(
     rasters: CountryRasters,
     assignments: dict[str, dict[str, Unit | None]],
     country_rows: dict[str, dict],
+    station_rows: pd.DataFrame,
 ) -> None:
-    """Today's footprints next to the units of the PR rule and of the candidate."""
+    """Today's footprints next to the units of the PR rule and of the candidates."""
     station_codes = list(country.stations["stationCode"])
     colours = initial_rule.station_colours(len(station_codes))
     any_row = next(iter(country_rows.values()))
+    today = station_rows[station_rows["rule"] == BASELINE_RULE]
     panels: list[tuple[str, str, dict[str, BaseGeometry | None]]] = [
         (
             f"Today: admin-area footprints (level {country.admin_level})",
             _describe_coverage(
-                any_row["covered_today_km2"] / any_row["country_area_km2"],
-                any_row["flooded_covered_today_km2"] / any_row["flood_map_km2"],
-                None,
+                today["flooded_in_footprint_on_own_river_km2"].sum()
+                / any_row["flooded_on_station_rivers_km2"],
+                1
+                - today["flooded_in_footprint_on_own_river_km2"].sum()
+                / today["flooded_in_footprint_km2"].sum(),
             ),
             dict(country.footprints),
         )
     ]
     for rule_name, panel_title in COUNTRY_FIGURE_RULES.items():
         row = country_rows[rule_name]
+        rule_stations = station_rows[station_rows["rule"] == rule_name]
         panels.append(
             (
                 panel_title,
                 _describe_coverage(
-                    row["covered_by_units_km2"] / row["country_area_km2"],
-                    row["flooded_covered_by_units_km2"] / row["flood_map_km2"],
-                    row["flooded_covered_by_both_km2"]
-                    / row["flooded_covered_today_km2"],
+                    row["flooded_on_station_rivers_in_own_unit_km2"]
+                    / row["flooded_on_station_rivers_km2"],
+                    1
+                    - rule_stations["flooded_in_unit_on_own_river_km2"].sum()
+                    / rule_stations["flooded_in_unit_by_polygon_km2"].sum(),
                 ),
                 {
                     station_code: _unit_geometry(unit, context)
@@ -1012,7 +1423,7 @@ def _plot_country_comparison(
         figsize=initial_rule.FIGURE_SIZE_INCHES, dpi=initial_rule.FIGURE_DPI
     )
     figure.suptitle(
-        f"{country.country_name}: today's footprints, the PR rule and the candidate",
+        f"{country.country_name}: today's footprints and three rules",
         x=0.02,
         y=0.975,
         ha="left",
@@ -1107,15 +1518,11 @@ def _plot_country_comparison(
     print(f"Wrote {path}")
 
 
-def _describe_coverage(
-    land_share: float, flood_map_share: float, kept_share: float | None
-) -> str:
-    description = (
-        f"{land_share:.0%} of the land, {flood_map_share:.0%} of the flood map"
+def _describe_coverage(own_river_share: float, other_rivers_share: float) -> str:
+    return (
+        f"{own_river_share:.0%} of the stations' rivers' flood map inside\n"
+        f"{other_rivers_share:.0%} of the flood map inside is on other rivers"
     )
-    if kept_share is None:
-        return f"{description}\n"
-    return f"{description}\n{kept_share:.0%} of the flooded area covered today is kept"
 
 
 def _unit_geometry(unit: Unit | None, context: Context) -> BaseGeometry | None:

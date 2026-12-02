@@ -70,9 +70,9 @@ BEFORE_AFTER_STATIONS: dict[str, str] = {
     ),
     "G5305": (
         "Rule loses the floodplain. Today's footprint follows the lower Tana down "
-        "to the delta. The station sits at the downstream end of its basin, and the "
-        "next coarser basin is over the area cap, so the lower Tana and the delta "
-        "end up in no basin."
+        "to the delta. The basin holds a side catchment and only a short stretch "
+        "below the station, and the next coarser basin is over the area cap, so "
+        "the lower Tana and the delta end up in no basin."
     ),
 }
 

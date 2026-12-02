@@ -24,6 +24,9 @@ from analysis.flood_footprint.check_curve_source import (
     fit_gumbel_curve,
     SQUARE_METRES_PER_SQUARE_KILOMETRE,
 )
+from analysis.flood_footprint.decided_settings import (
+    SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
+)
 from analysis.flood_footprint.seed_repo_inputs import (
     load_admin_areas,
     load_flood_depth_provider,
@@ -35,7 +38,6 @@ from matplotlib.patches import Rectangle
 from pipelines.flood.constants import (
     GLOFAS_VERSION,
     MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND,
-    MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
 )
 from pipelines.infra.data_types.glofas_return_period_curves import (
     get_glofas_return_period_curves_filename,
@@ -245,7 +247,7 @@ def find_country_cells(
     with np.errstate(invalid="ignore"):
         is_large_river = has_curve & (
             curves.upstream_area
-            >= MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+            >= SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
             * SQUARE_METRES_PER_SQUARE_KILOMETRE
         )
         is_near_flat = is_large_river & (
@@ -299,7 +301,9 @@ def count_wet_pixels(
     upstream_area = np.nan_to_num(
         curves.upstream_area / SQUARE_METRES_PER_SQUARE_KILOMETRE
     )
-    is_large_river = upstream_area >= MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+    is_large_river = (
+        upstream_area >= SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+    )
     is_next_to_large_river = ~is_large_river & maximum_filter(is_large_river, size=3)
     return WetPixelCount(
         country=country,
@@ -516,7 +520,7 @@ def find_stations_on_small_streams(
     with np.errstate(invalid="ignore"):
         drives_footprint = (
             curves.upstream_area
-            >= MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+            >= SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
             * SQUARE_METRES_PER_SQUARE_KILOMETRE
         ) & (curves.scale >= MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND)
     driving_rows, driving_columns = np.nonzero(drives_footprint)
@@ -604,7 +608,9 @@ def _plot_station_neighbourhood(axis: Axes, station: StationOnSmallStream) -> No
     for row in range(size):
         for column in range(size):
             value = upstream_area[row, column]
-            is_large_river = value >= MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+            is_large_river = (
+                value >= SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+            )
             axis.text(
                 column,
                 row,

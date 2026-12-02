@@ -12,186 +12,162 @@ style: |
   section.small td, section.small th { padding: 4px 14px; }
 ---
 
-# The flood footprint now follows the rivers that are in flood
+# Flood exposure will follow the rivers that are in flood
 
-Draft of 30 November 2026 for AB#42674, the CLIMADA method in the NRW flood pipeline. Not merged; the settings are not agreed.
+Decided on 1 December 2026, for the next release (AB#45929). Presentation of 2 December 2026.
 
-- **The alert does not change.** The station still decides. On the Malawi forecast of 2 September 2026, old and new code give the same three alerts.
-- **The footprint is new.** Each GloFAS cell gets a return period from its own curve. That return period sets the depth of the flood map pixels around it.
-- **The curves are ECMWF's, for GloFAS v4.** All 73 station thresholds lie exactly on them.
+- **The alert does not change.** The station still decides whether there is an alert, and how severe it is.
+- **The flooded area is new.** Today every alert shows the station's flood map, at least the 10-year map, over its whole area. Now each river cell gets its own return period from the forecast, and the flood maps are scaled to it.
+- **One return period scale.** The curves per cell are GloFAS's own, the same that the station thresholds come from.
+- **Method:** that of the CLIMADA river flood module, implemented in our own pipeline.
 
 ---
 
-## Malawi, 2 September: from today's footprint to the new one in two steps
+## Malawi, 2 September 2026: from today's footprint to the new one
 
 ![w:1170](footprint_steps_G2001.png)
 
 Station G2001, in alert at 2 years.
 
-1. **Depth from the return period of each cell.** The same extent as today, but much shallower. Rivers at their usual level get a few centimetres.
-2. **At least 0.2 m deep.** Thin water drops out, and with it the rivers at their usual level.
+1. **Depth from the return period of each cell.** The same extent as today, but much shallower.
+2. **At least 0.05 m deep.** Thin water drops out, and with it most of the rivers at their usual level.
 
 ---
 
 <!-- _class: small -->
 
-## Only step 2 makes the number of people exposed follow severity
+## The number of people exposed now follows how severe the flood is
 
-Exposed population after each step, for the three alerts, all at 2 years:
+People exposed for the three alerts in this forecast, all at 2 years:
 
-| Station  |  Today | Step 1 | Step 2 |
-| -------- | -----: | -----: | -----: |
-| G1724    |  9,136 |  9,136 |    381 |
-| G2001    | 16,273 | 16,273 |  1,294 |
-| Chikwawa |  1,117 |  1,117 |    138 |
+| Station  |  Today |   New |
+| -------- | -----: | ----: |
+| G1724    |  9,136 | 1,756 |
+| G2001    | 16,273 | 5,714 |
+| Chikwawa |  1,117 |   467 |
 
-G1724 again, with the discharge multiplied to mimic a larger flood, for a range of minimum depths:
+G1724 again, with the discharge multiplied to mimic larger floods:
 
-| Return period at the station | 2.2 years | 5.1 years | 8.9 years | 21.3 years |
-| ---------------------------- | --------: | --------: | --------: | ---------: |
-| No minimum depth (step 1)    |     9,136 |     9,136 |     9,136 |      9,332 |
-| At least 0.1 m               |     1,311 |     1,897 |     2,067 |      2,275 |
-| At least 0.2 m (step 2)      |       381 |     1,589 |     1,859 |      2,129 |
-| At least 0.3 m               |        84 |     1,373 |     1,662 |      1,983 |
-| At least 0.5 m               |         3 |       850 |     1,448 |      1,765 |
+| Return period at the station | 2.2 years | 5.1 years | 8.9 years |  21.3 years |
+| ---------------------------- | --------: | --------: | --------: | ----------: |
+| Today                        |     9,136 |     9,136 |     9,136 | 20-year map |
+| New                          |     1,756 |     3,959 |     5,413 |       6,944 |
 
-- **Step 2 adds severity:** without it, a 2-year and a 9-year flood expose the same people. It also leaves out rivers at their usual level; a separate rule for those (dry below 1.5 years) gave the same numbers, so it is dropped.
-- **The value matters most for low alerts.** From 0.2 to 0.3 m: 381 to 84 at 2.2 years, 1,859 to 1,662 at 8.9 years.
+- **Today** every alert below 20 years shows the 10-year flood map, so a 2-year and a 9-year flood expose the same people.
+- **New:** a 2-year alert shows a fifth to two fifths of today's number, and the number grows with the flood.
 
 ---
 
 <!-- _class: small -->
 
-## To decide
+## Five decisions
 
-Tested on one forecast only: Malawi, 2 September 2026.
+| Decision            | Decided                                      | Why                                                                                              |
+| ------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Minimum depth**   | 0.05 m                                       | Next slide.                                                                                      |
+| **Regridding**      | Bilinear: a pixel blends the cells around it | CLIMADA's default. No clear reason for the alternative (nearest cell).                           |
+| **Small streams**   | Every river cell counts, also small streams  | Postponed: a rule from 500 km² has a basis, but we do not know its effect well enough yet.       |
+| **Empty footprint** | No water at the minimum depth: no alert      | As today. At 0.05 m it does not happen at any station's lowest alert level.                      |
+| **Import CLIMADA**  | Our own implementation                       | It gives the same result, without CLIMADA's heavy dependencies. We follow CLIMADA's development. |
 
-| Decision            | Now in the draft                               | Why it needs a decision                                                               |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Minimum depth**   | Step 2, at 0.2 m                               | A definition of exposed. At a 2-year alert each 0.1 m changes the number severalfold. |
-| **Small streams**   | Cells below 500 km² do not drive the footprint | Two questions: have the rule at all, and from which size.                             |
-| **Regridding**      | A pixel takes the nearest cell                 | CLIMADA blends cells, which exposes up to a third fewer people.                       |
-| **Empty footprint** | The alert stays, with nobody exposed           | Today an alert without flood depth is dropped. The app can show either.               |
-| **Import CLIMADA**  | Own implementation                             | Importing replaces 230 of 1,000 lines of pipeline code and adds heavy dependencies.   |
-
-**Before merging:** the curve files have to merge into the seed repo first (draft PR). The next six slides take the last four rows in order.
+Not changed: the curves are GloFAS's Gumbel curves, the same as the station thresholds. The Philippines study fits its own curves (peaks over threshold), which would also change the station thresholds. Possibly a follow-up, with GloFAS v5.
 
 ---
 
 <!-- _class: small -->
 
-## Small streams, 1: their pixels follow the large river beside them
+## Minimum depth: 0.05 m, one rule close to the Philippines study
 
-![w:820](small_streams_rule_G2001.png)
+![w:860](minimum_depth_options_G2001.png)
 
-- **The rule:** a cell with an upstream area below 500 km² does not drive. Its pixels take the nearest cell that does (the dots).
-- **What that does:** the pixels get the large river's return period. That is higher than the stream's own when the stream is calm (left, as in this test), and lower when the stream jumps on a small change in the forecast (why the rule was proposed).
+| People exposed at a 2-year alert      | G1724 |  G2001 | Chikwawa |
+| ------------------------------------- | ----: | -----: | -------: |
+| At least 0.02 m (Philippines study)   | 4,954 | 11,584 |      906 |
+| At least 0.02 m, dry below 1.5 years  | 1,764 |  7,559 |      713 |
+| **At least 0.05 m (decided)**         | 1,756 |  5,714 |      467 |
+| At least 0.2 m (published benchmarks) |   102 |    471 |      115 |
 
-| Where the flooding in the flood maps lies (seven countries) | Share of the wet pixels |
-| ----------------------------------------------------------- | ----------------------: |
-| In a cell of a large river (500 km² or more)                |                     57% |
-| In a small-stream cell next to a large-river cell           |                     35% |
-| Farther from a large river                                  |                      8% |
+- **The Philippines study uses 0.02 m,** but its curves leave rivers dry below about 1.6 years on our scale. With our curves, 0.02 m alone also counts rivers at their usual level.
+- **0.05 m comes within 35% of "0.02 m, dry below our 1.5-year alert minimum",** with one rule instead of two.
 
-- **For:** the 35% is floodplain of the large river, in a cell that GloFAS counts as a small stream.
-- **Against:** in the 8%, the rule overrides a small river's own flood.
+---
+
+# Backup
 
 ---
 
 <!-- _class: small -->
 
-## Small streams, 2: the flood maps start at about 500 km²
+## Minimum depth: the number follows severity at every value
 
-![bg right:50% fit](flooded_cells_by_upstream_area.png)
+G1724, with the discharge multiplied to mimic larger floods:
 
-- **Two datasets meet here.** A GloFAS cell's return period sets the depth of the flood-map pixels around it. That only fits where the flooding there is that cell's own river.
-- **The flood maps start at about 500 km².** From 600 km², 89–99% of the cells have flooding. Below 500 km² it is 14–38%, and most of that flooding lies next to a large-river cell (35% against 8%, previous slide).
-- **Documented:** the method behind the flood maps uses rivers from 500 km² (stated for the European maps, Dottori et al. 2022).
-- **GloFAS itself starts lower:** it shows its own forecasts for rivers from 250 km² (dotted line). Between 250 and 500 km² there is a forecast but hardly a flood map.
+| Return period at the station         | 2.2 years | 5.1 years | 8.9 years | 21.3 years |
+| ------------------------------------ | --------: | --------: | --------: | ---------: |
+| No minimum depth                     |     9,136 |     9,136 |     9,136 |      9,315 |
+| At least 0.02 m                      |     4,954 |     6,745 |     7,474 |      8,163 |
+| At least 0.02 m, dry below 1.5 years |     1,764 |     5,024 |     6,649 |      7,607 |
+| **At least 0.05 m (decided)**        |     1,756 |     3,959 |     5,413 |      6,944 |
+| At least 0.1 m                       |       686 |     2,013 |     3,166 |      5,513 |
+| At least 0.2 m                       |       102 |       976 |     1,740 |      3,467 |
 
----
-
-<!-- _class: small -->
-
-## Small streams, 3: from which size cells drive
-
-| Cells drive from                                | No rule | 100 km² | 250 km² | 500 km² (draft) | 1,000 km² | 2,000 km² |
-| ----------------------------------------------- | ------: | ------: | ------: | --------------: | --------: | --------: |
-| People exposed at 0.2 m: G1724                  |     218 |     221 |     222 |             381 |       447 |       447 |
-| People exposed at 0.2 m: G2001                  |     839 |   1,273 |   1,293 |           1,294 |     1,373 |     1,373 |
-| People exposed at 0.2 m: Chikwawa               |     137 |     138 |     138 |             138 |       138 |       138 |
-| Flooding more than one cell from a driving cell |      0% |      1% |      4% |              8% |       15% |       26% |
-
-- **500 km² matches the flood maps** (previous slide), and the result is stable from there up: 381 to 447 for G1724.
-- **100 or 250 km² interferes less:** only 1–4% of the flooding takes its return period from a cell more than one cell away, against 8%.
-- **But it also does less:** G1724 stays at 221–222, against 218 with no rule. The cells of 250–500 km² beside the Shire still drive.
-- **To decide:** the size.
+- **Without a minimum depth, every flood covers today's extent:** the depth below the 10-year map is the 10-year depth, scaled down.
+- **Below 1.5 years** a river is at its usual level. 0.02 m alone keeps much of it; a dry floor or a higher minimum leaves it out.
+- **Where 0.05 m and "0.02 m, dry below 1.5 years" differ:** the floor removes calm rivers that are deep in the flood maps, the minimum depth removes shallow edges at any flood size.
 
 ---
 
 <!-- _class: small -->
 
-## Regridding: one river per pixel, or a blend of its neighbours
+## Small streams: postponed
+
+![bg right:46% fit](flooded_cells_by_upstream_area.png)
+
+- **The rule:** cells below 500 km² upstream area would not drive the footprint; their pixels would follow the large river next to them.
+- **The basis:** the flood maps start at about 500 km² (Dottori et al. 2022, and the chart: 14–38% of the cells below 500 km² have flooding, 71–99% above).
+- **The effect** at 0.05 m: G1724 1,756 → 2,178, G2001 5,714 → 9,644, Chikwawa 467 → 545 people.
+- **Why postponed:** the effect is large, and we cannot yet say whether the small streams or the large rivers give the right return period there. A follow-up exploration.
+
+---
+
+<!-- _class: small -->
+
+## Regridding: bilinear, CLIMADA's default
 
 ![w:900](regridding_G2001.png)
 
-| People exposed at 0.2 m | Nearest (draft) | Bilinear |
-| ----------------------- | --------------: | -------: |
-| G1724                   |             381 |      250 |
-| G2001                   |           1,294 |    1,070 |
-| Chikwawa                |             138 |      133 |
+| People exposed at 0.05 m | G1724 | G2001 | Chikwawa |
+| ------------------------ | ----: | ----: | -------: |
+| Nearest cell             | 1,222 | 4,334 |      527 |
+| **Bilinear (decided)**   | 1,756 | 5,714 |      467 |
 
-- **Nearest:** a pixel takes one cell (the dots), so one river. The borders are sharp.
-- **Bilinear:** a pixel blends the four cells around it, as CLIMADA does by default. The flood gets wider and thinner.
-- **To decide:** nearest fits "a pixel takes the river that floods it". Bilinear softens the borders, where the nearest cell is only a guess.
+- **Nearest:** a pixel takes one cell, so sharp borders. **Bilinear:** a pixel blends the four cells around it.
+- Neither is clearly better here, so we follow CLIMADA.
 
 ---
 
 <!-- _class: small -->
 
-## Empty footprint: today the alert is dropped, the draft keeps it
+## Empty footprint: no alert, as today
 
-| Why no pixel floods                                                                  | Today         | In the draft                      |
-| ------------------------------------------------------------------------------------ | ------------- | --------------------------------- |
-| **The flood maps do not cover the alert's area.** A data error, at 1 of 71 stations. | Dropped       | Dropped                           |
-| **Nothing floods:** no water reaches the minimum depth.                              | Cannot happen | Kept, with its areas at 0 exposed |
+An alert has an empty footprint when no water in its area reaches the minimum depth. It is dropped, as today when the flood map does not cover the area.
 
-Of the other 70 stations, those with an empty footprint when every cell in their area is at one return period:
+How often that can happen, of the 70 stations whose area the flood maps cover, when every cell is at the alert level:
 
-| Minimum depth | 0.1 m | 0.2 m (draft) | 0.3 m | 0.5 m |
-| ------------- | ----: | ------------: | ----: | ----: |
-| At 1.5 years  |     1 |             2 |     6 |    23 |
-| At 2 years    |     0 |             1 |     1 |     3 |
-| At 5 years    |     0 |             0 |     0 |     1 |
+| Minimum depth | 0.02 m | 0.05 m (decided) | 0.1 m | 0.2 m |
+| ------------- | -----: | ---------------: | ----: | ----: |
+| At 1.5 years  |      0 |                0 |     1 |     2 |
+| At 2 years    |      0 |                0 |     0 |     1 |
+| At 5 years    |      0 |                0 |     0 |     0 |
 
-Checked in the app with a made-up forecast, for the stations in the 0.2 m column at their country's lowest alert level:
-
-| Station                     | Alert level | What the app shows                                                      |
-| --------------------------- | ----------: | ----------------------------------------------------------------------- |
-| Woltkite, Ethiopia          |     2 years | Event "Low": 1 exposed woreda, 0 exposed people, no water on the map    |
-| Manafwa at Butaleja, Uganda |   1.5 years | Event "Low": 6 exposed districts, 0 exposed people, no water on the map |
-
-- **Keep, as in the draft:** it works without errors, but the app lists areas as exposed with nobody in them.
-- **Drop, as today:** no flood depth, no alert. The minimum depth then also decides whether a low alert shows.
+One station, ETH G4979, has no flooding in any flood map in its area and gets no alert, as today.
 
 ---
 
 <!-- _class: small -->
 
-## Import CLIMADA: it would replace 230 of the 1,000 lines of pipeline code
+## Import CLIMADA: no, our own implementation
 
-A CLIMADA notebook is about 20 lines because the package brings the rest: the forecast download, its own flood maps (older, about 1 km) and its own curves.
-
-| Part                   | Lines | What it is                                                             | With CLIMADA imported                                   |
-| ---------------------- | ----: | ---------------------------------------------------------------------- | ------------------------------------------------------- |
-| The method             |   230 | Pipeline code: return period, regridding, depth                        | Replaced, plus an adapter                               |
-| Wiring                 |   360 | Pipeline code: from forecast to alert, with the fallbacks              | Stays                                                   |
-| The curves as an input |   410 | Pipeline code and the script that builds the files                     | Stays; CLIMADA's curves are not those of our thresholds |
-| Unit tests             | 1,330 | Automatic checks of that code on small made-up inputs, run on every PR | Mostly stays                                            |
-
-- **Dependencies:** its regridding needs ESMF, which is not on PyPI.
-- **Data layout:** it wants all flood maps in one file.
-- **Licence:** CLIMADA is GPL-3, our pipeline Apache-2.0.
-- **Checked against CLIMADA:** on the Malawi forecast, with the same inputs and our rules off, both give the step 1 numbers of slide 3 (9,136, 16,273 and 1,117 people). Depths differ by at most 0.02 mm.
-
-**Proposal:** keep our own code.
+- **The same result:** on the Malawi forecast, with the same inputs and settings, CLIMADA and our code give the same people exposed (9,136, 16,273 and 1,117 without a minimum depth). Depths differ by at most 0.02 mm.
+- **Why not import:** CLIMADA brings its own forecast download, older flood maps and curves, which we do not use. Its regridding needs ESMF, which is not on PyPI, and it is GPL-3 while our pipeline is Apache-2.0.
+- **Follow-up:** we keep track of important changes in CLIMADA by hand.

@@ -22,6 +22,13 @@ from unittest.mock import patch
 
 import matplotlib.pyplot as plt
 import numpy as np
+from analysis.flood_footprint.decided_settings import (
+    DECIDED_MINIMUM_FLOOD_DEPTH_METRES,
+    DECIDED_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
+    DECIDED_REGRIDDING_METHOD,
+    DRY_FLOOR_RETURN_PERIOD_YEARS,
+    SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
+)
 from analysis.flood_footprint.seed_repo_inputs import (
     load_admin_areas,
     load_flood_depth_provider,
@@ -35,11 +42,7 @@ from pipelines.flood.compute_flood_depth import (
     compute_flood_depth,
     determine_cell_return_periods,
 )
-from pipelines.flood.constants import (
-    GLOFAS_VERSION,
-    MINIMUM_FLOOD_DEPTH_METRES,
-    MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
-)
+from pipelines.flood.constants import GLOFAS_VERSION
 from pipelines.flood.determine_alerts import (
     determine_temporal_extent,
     ReturnPeriodThresholds,
@@ -53,7 +56,11 @@ from pipelines.flood.extract_forecast import (
     extract_median_discharge,
     TimeIntervalDischarge,
 )
-from pipelines.flood.footprint_method import regrid_return_period, RegriddingMethod
+from pipelines.flood.footprint_method import (
+    interpolate_flood_depth,
+    regrid_return_period,
+    RegriddingMethod,
+)
 from pipelines.infra.data_provider import DataProvider
 from pipelines.infra.data_submitter import DataSubmitter
 from pipelines.infra.data_types.admin_area_types import AdminAreasSet
@@ -93,14 +100,15 @@ DEFAULT_RETURN_PERIOD_CURVES_DIRECTORY = DATA_DIRECTORY / "glofas-return-period-
 DEFAULT_FORECAST_OUTPUT_DIRECTORY = DATA_DIRECTORY / "flood-footprint-comparison"
 DEFAULT_RESULTS_DIRECTORY = Path(__file__).parent / "results"
 
-MINIMUM_FLOOD_DEPTHS_METRES = (0.0, MINIMUM_FLOOD_DEPTH_METRES)
+MINIMUM_FLOOD_DEPTHS_METRES = (0.0, 0.02, DECIDED_MINIMUM_FLOOD_DEPTH_METRES, 0.1, 0.2)
 KILOMETRES_PER_DEGREE = 111.32
 
 TODAY = "today: one flood map for the station"
 NEW = "new: return period per cell"
-# The same without one of its rules, to show what that rule does.
-NEW_SMALL_STREAMS_DRIVE = "new: return period per cell, small streams drive too"
-# What CLIMADA does by default: every cell drives, also small streams and near-flat curves.
+# The same with one rule changed, to show what that rule does.
+NEW_SMALL_STREAMS_RULE = "new: return period per cell, cells drive from 500 km2"
+NEW_DRY_FLOOR = "new: return period per cell, dry below 1.5 years"
+# What CLIMADA does by default: every cell drives, also near-flat curves.
 NEW_ALL_CELLS = "new: return period per cell, all cells drive"
 
 FIGURE_COLUMN_WIDTH_INCHES = 4.2
@@ -134,11 +142,11 @@ class Inputs:
 class CellReturnPeriods:
     """
     Return period per GloFAS cell at one lead time: for the cells that drive the footprint, for
-    those plus the small streams, and for all cells.
+    those of at least 500 km² (the postponed small streams rule), and for all cells.
     """
 
     driving_cells: RasterData
-    driving_cells_and_small_streams: RasterData
+    driving_cells_without_small_streams: RasterData
     all_cells: RasterData
 
 
@@ -261,7 +269,7 @@ def main() -> None:
         results_directory / "station_and_cell_return_periods.csv",
     )
     print_summary(measures, station_return_periods)
-    for minimum_flood_depth in MINIMUM_FLOOD_DEPTHS_METRES:
+    for minimum_flood_depth in (0.0, DECIDED_MINIMUM_FLOOD_DEPTH_METRES):
         plot_footprints(
             triggered_stations,
             footprints,
@@ -288,18 +296,43 @@ def main() -> None:
                 FootprintColumn(TODAY, "", 0.0, "Today\nthe 10-year flood map"),
                 FootprintColumn(
                     NEW,
-                    RegriddingMethod.NEAREST,
+                    DECIDED_REGRIDDING_METHOD,
                     0.0,
                     "Step 1\ndepth from the return period of each cell",
                 ),
                 FootprintColumn(
                     NEW,
-                    RegriddingMethod.NEAREST,
-                    MINIMUM_FLOOD_DEPTH_METRES,
-                    f"Step 2\nat least {MINIMUM_FLOOD_DEPTH_METRES:g} m deep",
+                    DECIDED_REGRIDDING_METHOD,
+                    DECIDED_MINIMUM_FLOOD_DEPTH_METRES,
+                    f"Step 2\nat least {DECIDED_MINIMUM_FLOOD_DEPTH_METRES:g} m deep",
                 ),
             ],
             path=results_directory / f"footprint_steps_{station_code}.png",
+            shows_return_periods=False,
+        )
+        plot_footprints(
+            [triggered_station],
+            footprints,
+            cell_return_periods_by_lead_time,
+            columns=[
+                FootprintColumn(
+                    NEW, DECIDED_REGRIDDING_METHOD, 0.02, "At least 0.02 m"
+                ),
+                FootprintColumn(
+                    NEW_DRY_FLOOR,
+                    DECIDED_REGRIDDING_METHOD,
+                    0.02,
+                    f"At least 0.02 m,\ndry below {DRY_FLOOR_RETURN_PERIOD_YEARS:g} years",
+                ),
+                FootprintColumn(
+                    NEW,
+                    DECIDED_REGRIDDING_METHOD,
+                    DECIDED_MINIMUM_FLOOD_DEPTH_METRES,
+                    f"At least {DECIDED_MINIMUM_FLOOD_DEPTH_METRES:g} m (decided)",
+                ),
+                FootprintColumn(NEW, DECIDED_REGRIDDING_METHOD, 0.2, "At least 0.2 m"),
+            ],
+            path=results_directory / f"minimum_depth_options_{station_code}.png",
             shows_return_periods=False,
         )
         # Per station, one figure per rule: the footprint with the rule and without it.
@@ -308,16 +341,16 @@ def main() -> None:
             footprints,
             panels=[
                 ReturnPeriodPanel(
-                    "Small streams drive too",
-                    NEW_SMALL_STREAMS_DRIVE,
-                    RegriddingMethod.NEAREST,
-                    cell_return_periods.driving_cells_and_small_streams,
+                    "All cells drive (decided)",
+                    NEW,
+                    DECIDED_REGRIDDING_METHOD,
+                    cell_return_periods.driving_cells,
                 ),
                 ReturnPeriodPanel(
-                    f"Only cells of at least {MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES:g} km² drive",
-                    NEW,
-                    RegriddingMethod.NEAREST,
-                    cell_return_periods.driving_cells,
+                    f"Only cells of at least {SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES:g} km² drive",
+                    NEW_SMALL_STREAMS_RULE,
+                    DECIDED_REGRIDDING_METHOD,
+                    cell_return_periods.driving_cells_without_small_streams,
                 ),
             ],
             path=results_directory / f"small_streams_rule_{station_code}.png",
@@ -327,13 +360,13 @@ def main() -> None:
             footprints,
             panels=[
                 ReturnPeriodPanel(
-                    "Nearest driving cell",
+                    "Nearest cell",
                     NEW,
                     RegriddingMethod.NEAREST,
                     cell_return_periods.driving_cells,
                 ),
                 ReturnPeriodPanel(
-                    "Blend of the four cells around (bilinear)",
+                    "Blend of the four cells around (bilinear, decided)",
                     NEW,
                     RegriddingMethod.BILINEAR,
                     cell_return_periods.driving_cells,
@@ -423,13 +456,16 @@ def compute_cell_return_periods(inputs: Inputs, lead_time: int) -> CellReturnPer
     median_discharge = extract_median_discharge(inputs.netcdf_paths, lead_time)
     maximum_return_period = max(inputs.flood_depth_provider.available_return_periods)
     driving_cells = determine_cell_return_periods(
-        median_discharge, inputs.return_period_curves, maximum_return_period
-    )
-    driving_cells_and_small_streams = determine_cell_return_periods(
         median_discharge,
         inputs.return_period_curves,
         maximum_return_period,
-        minimum_upstream_area=0.0,
+        minimum_upstream_area=DECIDED_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
+    )
+    driving_cells_without_small_streams = determine_cell_return_periods(
+        median_discharge,
+        inputs.return_period_curves,
+        maximum_return_period,
+        minimum_upstream_area=SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
     )
     all_cells = determine_cell_return_periods(
         median_discharge,
@@ -440,7 +476,7 @@ def compute_cell_return_periods(inputs: Inputs, lead_time: int) -> CellReturnPer
     )
     if (
         driving_cells is None
-        or driving_cells_and_small_streams is None
+        or driving_cells_without_small_streams is None
         or all_cells is None
     ):
         raise RuntimeError(
@@ -448,7 +484,7 @@ def compute_cell_return_periods(inputs: Inputs, lead_time: int) -> CellReturnPer
         )
     return CellReturnPeriods(
         driving_cells=driving_cells,
-        driving_cells_and_small_streams=driving_cells_and_small_streams,
+        driving_cells_without_small_streams=driving_cells_without_small_streams,
         all_cells=all_cells,
     )
 
@@ -494,9 +530,9 @@ def compute_footprints(
             NEW, cell_return_periods.driving_cells, list(RegriddingMethod)
         ),
         FootprintVariant(
-            NEW_SMALL_STREAMS_DRIVE,
-            cell_return_periods.driving_cells_and_small_streams,
-            [RegriddingMethod.NEAREST],
+            NEW_SMALL_STREAMS_RULE,
+            cell_return_periods.driving_cells_without_small_streams,
+            list(RegriddingMethod),
         ),
         FootprintVariant(
             NEW_ALL_CELLS, cell_return_periods.all_cells, [RegriddingMethod.BILINEAR]
@@ -538,7 +574,70 @@ def compute_footprints(
                         flood_depth,
                     )
                 )
+        footprints.append(
+            Footprint(
+                station_code,
+                NEW_DRY_FLOOR,
+                DECIDED_REGRIDDING_METHOD,
+                minimum_flood_depth,
+                compute_flood_depth_with_dry_floor(
+                    triggered_station,
+                    inputs,
+                    cell_return_periods.driving_cells,
+                    minimum_flood_depth,
+                ),
+            )
+        )
     return footprints
+
+
+def compute_flood_depth_with_dry_floor(
+    triggered_station: TriggeredStation,
+    inputs: Inputs,
+    cell_return_periods: RasterData,
+    minimum_flood_depth: float,
+) -> RasterData:
+    """
+    The decided footprint with pixels below DRY_FLOOR_RETURN_PERIOD_YEARS left dry. Built from the
+    steps of the method, because the pipeline no longer has this rule.
+    """
+    flood_depth_provider = inputs.flood_depth_provider
+    highest_flood_map = flood_depth_provider.get_raster(
+        max(flood_depth_provider.available_return_periods)
+    )
+    clipper = create_raster_geometry_clipper(
+        triggered_station.boundary, highest_flood_map
+    )
+    pixel_return_periods = regrid_return_period(
+        return_period=cell_return_periods.array,
+        source_transform=cell_return_periods.transform,
+        target_transform=clipper.cropped_transform,
+        target_shape=clipper.mask_array.shape,
+        method=DECIDED_REGRIDDING_METHOD,
+        target_mask=clipper.mask_array,
+    )
+    with np.errstate(invalid="ignore"):
+        pixel_return_periods[pixel_return_periods < DRY_FLOOR_RETURN_PERIOD_YEARS] = (
+            np.nan
+        )
+
+    def load_clipped_flood_map(return_period: int) -> np.ndarray:
+        flood_map = clipper.clip(flood_depth_provider.get_raster(return_period))
+        flood_map.array[flood_map.array == flood_map.nodata] = 0.0
+        return flood_map.array
+
+    flood_depth = interpolate_flood_depth(
+        return_period=pixel_return_periods,
+        load_flood_map=load_clipped_flood_map,
+        available_return_periods=flood_depth_provider.available_return_periods,
+    )
+    flood_depth[flood_depth < minimum_flood_depth] = 0.0
+    return RasterData(
+        array=np.where(clipper.mask_array, flood_depth, highest_flood_map.nodata),
+        transform=clipper.cropped_transform,
+        crs=highest_flood_map.crs,
+        nodata=highest_flood_map.nodata,
+    )
 
 
 def compute_todays_flood_depth(
@@ -717,7 +816,7 @@ def plot_footprints(
                     triggered_station.peak_lead_time
                 ].driving_cells,
                 flood_depth,
-                RegriddingMethod.NEAREST,
+                DECIDED_REGRIDDING_METHOD,
             ),
             flood_depth,
             RETURN_PERIOD_COLOUR_MAP,
@@ -726,7 +825,7 @@ def plot_footprints(
         _plot_area(axes[row][-1], triggered_station)
         axes[row][-1].set_title(
             f"{station.id}, lead time {triggered_station.peak_lead_time} days\n"
-            "return period of the nearest driving cell\n",
+            "return period per pixel\n",
             fontsize="small",
         )
 
@@ -781,7 +880,7 @@ def plot_return_periods_and_footprints(
             station.id,
             panel.method,
             panel.regridding,
-            MINIMUM_FLOOD_DEPTH_METRES,
+            DECIDED_MINIMUM_FLOOD_DEPTH_METRES,
         )
         return_period_axis = axes[column]
         footprint_axis = axes[column + len(panels)]
@@ -808,7 +907,7 @@ def plot_return_periods_and_footprints(
             FIGURE_MAXIMUM_DEPTH_METRES,
         )
         footprint_axis.set_title(
-            f"{panel.label}\nfootprint, depth of at least {MINIMUM_FLOOD_DEPTH_METRES:g} m",
+            f"{panel.label}\nfootprint, depth of at least {DECIDED_MINIMUM_FLOOD_DEPTH_METRES:g} m",
             fontsize="small",
         )
         for axis in (return_period_axis, footprint_axis):

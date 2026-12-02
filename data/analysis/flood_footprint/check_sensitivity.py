@@ -24,6 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 from analysis.flood_footprint.compare_footprints import (
+    compute_flood_depth_with_dry_floor,
     DATA_DIRECTORY,
     DEFAULT_FORECAST_DIRECTORY,
     DEFAULT_RESULTS_DIRECTORY,
@@ -35,7 +36,15 @@ from analysis.flood_footprint.compare_footprints import (
     load_inputs,
     measure_footprint,
     NEW,
+    NEW_DRY_FLOOR,
     TriggeredStation,
+)
+from analysis.flood_footprint.decided_settings import (
+    DECIDED_MINIMUM_FLOOD_DEPTH_METRES,
+    DECIDED_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
+    DECIDED_REGRIDDING_METHOD,
+    DRY_FLOOR_RETURN_PERIOD_YEARS,
+    SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
 )
 from analysis.flood_footprint.plot_open_decisions import (
     ALL_COUNTRIES,
@@ -53,12 +62,7 @@ from pipelines.flood.compute_flood_depth import (
     compute_flood_depth,
     determine_cell_return_periods,
 )
-from pipelines.flood.constants import (
-    GLOFAS_VERSION,
-    MINIMUM_FLOOD_DEPTH_METRES,
-    MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
-    REGRIDDING_METHOD,
-)
+from pipelines.flood.constants import GLOFAS_VERSION
 from pipelines.flood.determine_exposure import determine_spatial_extent
 from pipelines.flood.extract_forecast import (
     determine_peak_lead_time,
@@ -86,7 +90,9 @@ DEFAULT_GLOBAL_FORECAST_PATH = (
     DATA_DIRECTORY / "glofas" / "raw" / "20261029" / "dis_00_2026102900.nc"
 )
 
-MINIMUM_FLOOD_DEPTHS_METRES = (0.0, 0.1, 0.2, 0.3, 0.5)
+MINIMUM_FLOOD_DEPTHS_METRES = (0.0, 0.02, DECIDED_MINIMUM_FLOOD_DEPTH_METRES, 0.1, 0.2)
+# The minimum depth that is also computed with a dry floor at DRY_FLOOR_RETURN_PERIOD_YEARS.
+DRY_FLOOR_MINIMUM_FLOOD_DEPTH_METRES = 0.02
 # The forecast discharge of every cell is multiplied by these, to mimic a larger flood.
 DISCHARGE_FACTORS = (1.0, 1.35, 1.55, 1.85)
 MINIMUM_UPSTREAM_AREAS_SQUARE_KILOMETRES = (0.0, 100.0, 250.0, 500.0, 1000.0, 2000.0)
@@ -132,6 +138,8 @@ class FloodDepthSensitivity:
     discharge_factor: float
     station_cell_return_period: float
     minimum_flood_depth_metres: float
+    # Pixels below this return period stay dry; 1 year means no dry floor.
+    dry_below_return_period_years: float
     exposed_population: float
 
 
@@ -344,12 +352,17 @@ def check_flood_depth_sensitivity(
                 ),
                 inputs.return_period_curves,
                 maximum_return_period,
+                minimum_upstream_area=DECIDED_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
             )
             if cell_return_periods is None:
                 raise RuntimeError(
                     "The forecast is not on the grid of the return period curves"
                 )
-            for minimum_flood_depth in MINIMUM_FLOOD_DEPTHS_METRES:
+            variants = [
+                (minimum_flood_depth, ZERO_DEPTH_RETURN_PERIOD)
+                for minimum_flood_depth in MINIMUM_FLOOD_DEPTHS_METRES
+            ] + [(DRY_FLOOR_MINIMUM_FLOOD_DEPTH_METRES, DRY_FLOOR_RETURN_PERIOD_YEARS)]
+            for minimum_flood_depth, dry_below_return_period in variants:
                 sensitivities.append(
                     FloodDepthSensitivity(
                         station_code=triggered_station.station.id,
@@ -358,12 +371,15 @@ def check_flood_depth_sensitivity(
                             cell_return_periods, triggered_station
                         ),
                         minimum_flood_depth_metres=minimum_flood_depth,
+                        dry_below_return_period_years=dry_below_return_period,
                         exposed_population=_measure_exposed_population(
                             inputs,
                             triggered_station,
                             triggered_stations,
                             cell_return_periods,
                             minimum_flood_depth,
+                            has_dry_floor=dry_below_return_period
+                            > ZERO_DEPTH_RETURN_PERIOD,
                         ),
                     )
                 )
@@ -371,7 +387,8 @@ def check_flood_depth_sensitivity(
         print(
             f"{sensitivity.station_code}, discharge x{sensitivity.discharge_factor:g} "
             f"({sensitivity.station_cell_return_period:.1f} years at the station), at least "
-            f"{sensitivity.minimum_flood_depth_metres:g} m: "
+            f"{sensitivity.minimum_flood_depth_metres:g} m, dry below "
+            f"{sensitivity.dry_below_return_period_years:g} years: "
             f"{sensitivity.exposed_population:.0f} people exposed"
         )
     return sensitivities
@@ -405,7 +422,7 @@ def check_upstream_area_sensitivity(
                         triggered_station,
                         triggered_stations,
                         cell_return_periods,
-                        MINIMUM_FLOOD_DEPTH_METRES,
+                        DECIDED_MINIMUM_FLOOD_DEPTH_METRES,
                     ),
                 )
             )
@@ -568,7 +585,7 @@ def plot_flooded_cells(flooded_cells: list[FloodedCells], path: Path) -> None:
             (
                 ABOVE_MINIMUM_COLOUR
                 if row.minimum_upstream_area_square_kilometres
-                >= MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+                >= SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
                 else BELOW_MINIMUM_COLOUR
             )
             for row in rows
@@ -580,10 +597,10 @@ def plot_flooded_cells(flooded_cells: list[FloodedCells], path: Path) -> None:
         fontsize="small",
     )
     axis.axvline(
-        MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
+        SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
         color=MINIMUM_LINE_COLOUR,
         linestyle="--",
-        label=f"{MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES:g} km²: cells drive the footprint from here (draft)",
+        label=f"{SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES:g} km²: the flood maps start here (small streams rule, postponed)",
     )
     axis.axvline(
         GLOFAS_PRODUCTS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
@@ -843,15 +860,23 @@ def _measure_exposed_population(
     triggered_stations: list[TriggeredStation],
     cell_return_periods: RasterData,
     minimum_flood_depth: float,
+    has_dry_floor: bool = False,
 ) -> float:
-    flood_depth = compute_flood_depth(
-        time_interval_severities=triggered_station.time_interval_severities,
-        cell_return_periods=cell_return_periods,
-        boundary=triggered_station.boundary,
-        flood_depth_provider=inputs.flood_depth_provider,
-        regridding_method=REGRIDDING_METHOD,
-        minimum_flood_depth=minimum_flood_depth,
-    )
+    if has_dry_floor:
+        method = NEW_DRY_FLOOR
+        flood_depth: RasterData | None = compute_flood_depth_with_dry_floor(
+            triggered_station, inputs, cell_return_periods, minimum_flood_depth
+        )
+    else:
+        method = NEW
+        flood_depth = compute_flood_depth(
+            time_interval_severities=triggered_station.time_interval_severities,
+            cell_return_periods=cell_return_periods,
+            boundary=triggered_station.boundary,
+            flood_depth_provider=inputs.flood_depth_provider,
+            regridding_method=DECIDED_REGRIDDING_METHOD,
+            minimum_flood_depth=minimum_flood_depth,
+        )
     if flood_depth is None:
         raise RuntimeError(
             f"The flood maps do not cover station {triggered_station.station.id}"
@@ -859,8 +884,8 @@ def _measure_exposed_population(
     return measure_footprint(
         Footprint(
             triggered_station.station.id,
-            NEW,
-            REGRIDDING_METHOD,
+            method,
+            DECIDED_REGRIDDING_METHOD,
             minimum_flood_depth,
             flood_depth,
         ),

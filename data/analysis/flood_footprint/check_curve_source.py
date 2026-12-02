@@ -16,11 +16,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
+from analysis.flood_footprint.decided_settings import (
+    SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
+)
 from analysis.flood_footprint.seed_repo_inputs import STATION_THRESHOLDS_DIRECTORY
 from pipelines.flood.constants import (
     GLOFAS_VERSION,
     MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND,
-    MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
 )
 from pipelines.infra.data_types.glofas_return_period_curves import (
     get_glofas_return_period_curves_filename,
@@ -241,13 +243,25 @@ def print_summary(checks: list[StationCurveCheck]) -> None:
     not_driving = [
         check
         for check in checks
-        if check.cell_upstream_area_square_kilometres
-        < MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
-        or check.cell_scale < MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND
+        if check.cell_scale < MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND
     ]
     print(
         f"{len(not_driving)} stations lie on a cell that does not drive the flood footprint: "
         + ", ".join(f"{check.country} {check.station_code}" for check in not_driving)
+    )
+    on_small_streams = [
+        check
+        for check in checks
+        if check.cell_upstream_area_square_kilometres
+        < SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES
+    ]
+    print(
+        f"{len(on_small_streams)} stations lie on a cell below "
+        f"{SMALL_STREAMS_MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES:g} km2, which the postponed "
+        "small streams rule would not let drive: "
+        + ", ".join(
+            f"{check.country} {check.station_code}" for check in on_small_streams
+        )
     )
 
 

@@ -1,6 +1,14 @@
 # GloFAS v5 flood thresholds against v4
 
-Analysis for AB#45890 (part of AB#45592): how the GloFAS v5 flood thresholds of the NRW stations differ from today's v4 thresholds, before ECMWF publishes the official v5 threshold files.
+|            |                                                                                                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status     | Concluded                                                                                                                                                                                                                                |
+| Concluded  | 2026-12                                                                                                                                                                                                                                  |
+| DevOps     | AB#45890 (task), AB#45592 (parent item)                                                                                                                                                                                                  |
+| Conclusion | Switch the forecasts and the thresholds to v5 at the same moment. The v5 thresholds are a median ×0.67 of v4; in 2016–2025, v5 reaches the 1.5-year threshold in 74% of years with v5 thresholds, but in 35% with today's v4 thresholds. |
+| Follow-ups | Station location fixes: rodekruis/NRW-seed-data#24, rodekruis/NRW#549 (AB#45972). Stations with a large drop: ask the GloFAS team (AB#45889)                                                                                             |
+
+How the GloFAS v5 flood thresholds of the NRW stations differ from today's v4 thresholds, before ECMWF publishes the official v5 threshold files.
 
 ECMWF's v5 method ([threshold generation](https://confluence.ecmwf.int/spaces/CEMS/pages/715612883/GloFAS+flood+threshold+generation), [trend adjustment](https://confluence.ecmwf.int/spaces/CEMS/pages/715612910/Handling+of+non-stationarity+in+the+flood+thresholds)):
 

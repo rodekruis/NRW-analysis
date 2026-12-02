@@ -15,5 +15,5 @@ AB#XXXX <!--- Replace this with a reference to the DevOps task of the analysis -
 ## Checklist
 
 - [ ] The analysis README starts with the header block (see [data/analysis/AGENTS.md](../data/analysis/AGENTS.md))
-- [ ] The conclusion is added as a comment on the parent DevOps item, with a link to the analysis folder
-- [ ] Only new files under `data/analysis/` (and `data/pyproject.toml`/`uv.lock` for dependencies), so syncing from NRW does not conflict
+- [ ] Only new files under `data/analysis/` (and `data/pyproject.toml`/`uv.lock`/`python-knip.py` for dependencies and checks), so syncing from NRW does not conflict
+- [ ] After merge: the analysis README on `main` is linked from the description of the parent DevOps item

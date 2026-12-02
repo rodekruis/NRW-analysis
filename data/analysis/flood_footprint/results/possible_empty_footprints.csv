@@ -1,0 +1,16 @@
+return_period,minimum_flood_depth_metres,stations,stations_outside_flood_maps,stations_with_empty_footprint,station_codes_with_empty_footprint
+1.5,0.0,70,1,0,
+1.5,0.02,70,1,0,
+1.5,0.05,70,1,0,
+1.5,0.1,70,1,1,ETH G6110
+1.5,0.2,70,1,2,"ETH G6110, UGA G5220"
+2.0,0.0,70,1,0,
+2.0,0.02,70,1,0,
+2.0,0.05,70,1,0,
+2.0,0.1,70,1,0,
+2.0,0.2,70,1,1,ETH G6110
+5.0,0.0,70,1,0,
+5.0,0.02,70,1,0,
+5.0,0.05,70,1,0,
+5.0,0.1,70,1,0,
+5.0,0.2,70,1,0,

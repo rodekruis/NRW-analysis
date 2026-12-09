@@ -18,8 +18,16 @@ Decided on 1 December 2026, for the next release (AB#45929). Presentation of 2 D
 
 - **The alert does not change.** The station still decides whether there is an alert, and how severe it is.
 - **The flooded area is new.** Today every alert shows the station's flood map, at least the 10-year map, over its whole area. Now each river cell gets its own return period from the forecast, and the flood maps are scaled to it.
-- **One return period scale.** The curves per cell are GloFAS's own, the same that the station thresholds come from.
 - **Method:** that of the CLIMADA river flood module, implemented in our own pipeline.
+
+---
+
+## What the CLIMADA method does, for each river cell
+
+![w:1150](method_one_cell.png)
+
+- **One return period scale:** the curves are ECMWF's, the same that the station thresholds come from.
+- **Every river cell in the alert area** goes through steps 2 and 3, and each flood-map pixel blends the four cells around it. Water under 0.05 m is left out.
 
 ---
 
@@ -60,7 +68,7 @@ G1724 again, with the discharge multiplied to mimic larger floods:
 
 <!-- _class: small -->
 
-## Five decisions
+## Applying the CLIMADA method is simple, but it takes five decisions
 
 | Decision            | Decided                                      | Why                                                                                              |
 | ------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -69,8 +77,6 @@ G1724 again, with the discharge multiplied to mimic larger floods:
 | **Small streams**   | Every river cell counts, also small streams  | Postponed: a rule from 500 km² has a basis, but we do not know its effect well enough yet.       |
 | **Empty footprint** | No water at the minimum depth: no alert      | As today. At 0.05 m it does not happen at any station's lowest alert level.                      |
 | **Import CLIMADA**  | Our own implementation                       | It gives the same result, without CLIMADA's heavy dependencies. We follow CLIMADA's development. |
-
-Not changed: the curves are GloFAS's Gumbel curves, the same as the station thresholds. The Philippines study fits its own curves (peaks over threshold), which would also change the station thresholds. Possibly a follow-up, with GloFAS v5.
 
 ---
 

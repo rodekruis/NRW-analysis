@@ -1,0 +1,106 @@
+station_code,method,regridding,minimum_flood_depth_metres,flooded_area_square_kilometres,exposed_population,maximum_flood_depth_metres
+G1724,today: one flood map for the station,,0.0,149.36,9136.0,10.92
+G1724,new: return period per cell,nearest,0.0,149.36,9136.0,0.77
+G1724,new: return period per cell,bilinear,0.0,149.36,9136.0,0.67
+G1724,"new: return period per cell, cells drive from 500 km2",nearest,0.0,149.36,9136.0,0.77
+G1724,"new: return period per cell, cells drive from 500 km2",bilinear,0.0,149.36,9136.0,0.77
+G1724,"new: return period per cell, all cells drive",bilinear,0.0,149.36,9136.0,0.67
+G1724,"new: return period per cell, dry below 1.5 years",bilinear,0.0,76.4,2155.0,0.67
+G1724,today: one flood map for the station,,0.02,149.36,9136.0,10.92
+G1724,new: return period per cell,nearest,0.02,123.22,2747.0,0.77
+G1724,new: return period per cell,bilinear,0.02,130.51,4954.0,0.67
+G1724,"new: return period per cell, cells drive from 500 km2",nearest,0.02,117.4,2494.0,0.77
+G1724,"new: return period per cell, cells drive from 500 km2",bilinear,0.02,127.75,4809.0,0.77
+G1724,"new: return period per cell, all cells drive",bilinear,0.02,130.51,4954.0,0.67
+G1724,"new: return period per cell, dry below 1.5 years",bilinear,0.02,75.47,1764.0,0.67
+G1724,today: one flood map for the station,,0.05,149.36,9136.0,10.92
+G1724,new: return period per cell,nearest,0.05,72.03,1222.0,0.77
+G1724,new: return period per cell,bilinear,0.05,91.54,1756.0,0.67
+G1724,"new: return period per cell, cells drive from 500 km2",nearest,0.05,104.43,1798.0,0.77
+G1724,"new: return period per cell, cells drive from 500 km2",bilinear,0.05,110.43,2178.0,0.77
+G1724,"new: return period per cell, all cells drive",bilinear,0.05,91.54,1756.0,0.67
+G1724,"new: return period per cell, dry below 1.5 years",bilinear,0.05,70.95,1227.0,0.67
+G1724,today: one flood map for the station,,0.1,149.36,9136.0,10.92
+G1724,new: return period per cell,nearest,0.1,47.84,677.0,0.77
+G1724,new: return period per cell,bilinear,0.1,50.92,686.0,0.67
+G1724,"new: return period per cell, cells drive from 500 km2",nearest,0.1,87.68,1311.0,0.77
+G1724,"new: return period per cell, cells drive from 500 km2",bilinear,0.1,90.56,1250.0,0.77
+G1724,"new: return period per cell, all cells drive",bilinear,0.1,50.92,686.0,0.67
+G1724,"new: return period per cell, dry below 1.5 years",bilinear,0.1,48.59,653.0,0.67
+G1724,today: one flood map for the station,,0.2,146.53,7996.0,10.92
+G1724,new: return period per cell,nearest,0.2,20.21,218.0,0.77
+G1724,new: return period per cell,bilinear,0.2,8.92,102.0,0.67
+G1724,"new: return period per cell, cells drive from 500 km2",nearest,0.2,30.42,381.0,0.77
+G1724,"new: return period per cell, cells drive from 500 km2",bilinear,0.2,21.47,250.0,0.77
+G1724,"new: return period per cell, all cells drive",bilinear,0.2,8.92,102.0,0.67
+G1724,"new: return period per cell, dry below 1.5 years",bilinear,0.2,8.7,102.0,0.67
+G2001,today: one flood map for the station,,0.0,363.48,16273.0,5.19
+G2001,new: return period per cell,nearest,0.0,363.48,16273.0,0.73
+G2001,new: return period per cell,bilinear,0.0,363.48,16273.0,0.72
+G2001,"new: return period per cell, cells drive from 500 km2",nearest,0.0,363.48,16273.0,0.73
+G2001,"new: return period per cell, cells drive from 500 km2",bilinear,0.0,363.48,16273.0,0.73
+G2001,"new: return period per cell, all cells drive",bilinear,0.0,363.48,16273.0,0.72
+G2001,"new: return period per cell, dry below 1.5 years",bilinear,0.0,235.75,8412.0,0.72
+G2001,today: one flood map for the station,,0.02,363.48,16273.0,5.19
+G2001,new: return period per cell,nearest,0.02,291.5,10857.0,0.73
+G2001,new: return period per cell,bilinear,0.02,305.31,11584.0,0.72
+G2001,"new: return period per cell, cells drive from 500 km2",nearest,0.02,299.69,12044.0,0.73
+G2001,"new: return period per cell, cells drive from 500 km2",bilinear,0.02,318.49,12777.0,0.73
+G2001,"new: return period per cell, all cells drive",bilinear,0.02,305.31,11584.0,0.72
+G2001,"new: return period per cell, dry below 1.5 years",bilinear,0.02,227.53,7559.0,0.72
+G2001,today: one flood map for the station,,0.05,363.48,16273.0,5.19
+G2001,new: return period per cell,nearest,0.05,168.88,4334.0,0.73
+G2001,new: return period per cell,bilinear,0.05,215.99,5714.0,0.72
+G2001,"new: return period per cell, cells drive from 500 km2",nearest,0.05,230.9,8542.0,0.73
+G2001,"new: return period per cell, cells drive from 500 km2",bilinear,0.05,264.98,9644.0,0.73
+G2001,"new: return period per cell, all cells drive",bilinear,0.05,215.99,5714.0,0.72
+G2001,"new: return period per cell, dry below 1.5 years",bilinear,0.05,202.41,5034.0,0.72
+G2001,today: one flood map for the station,,0.1,363.48,16273.0,5.19
+G2001,new: return period per cell,nearest,0.1,128.86,2563.0,0.73
+G2001,new: return period per cell,bilinear,0.1,133.74,2418.0,0.72
+G2001,"new: return period per cell, cells drive from 500 km2",nearest,0.1,197.57,5978.0,0.73
+G2001,"new: return period per cell, cells drive from 500 km2",bilinear,0.1,194.89,6152.0,0.73
+G2001,"new: return period per cell, all cells drive",bilinear,0.1,133.74,2418.0,0.72
+G2001,"new: return period per cell, dry below 1.5 years",bilinear,0.1,132.99,2409.0,0.72
+G2001,today: one flood map for the station,,0.2,345.64,14196.0,5.19
+G2001,new: return period per cell,nearest,0.2,51.05,839.0,0.73
+G2001,new: return period per cell,bilinear,0.2,28.31,471.0,0.72
+G2001,"new: return period per cell, cells drive from 500 km2",nearest,0.2,69.12,1294.0,0.73
+G2001,"new: return period per cell, cells drive from 500 km2",bilinear,0.2,58.11,1070.0,0.73
+G2001,"new: return period per cell, all cells drive",bilinear,0.2,28.31,471.0,0.72
+G2001,"new: return period per cell, dry below 1.5 years",bilinear,0.2,28.31,471.0,0.72
+G5694,today: one flood map for the station,,0.0,26.26,1117.0,12.54
+G5694,new: return period per cell,nearest,0.0,26.26,1117.0,1.11
+G5694,new: return period per cell,bilinear,0.0,26.26,1117.0,0.97
+G5694,"new: return period per cell, cells drive from 500 km2",nearest,0.0,26.26,1117.0,1.11
+G5694,"new: return period per cell, cells drive from 500 km2",bilinear,0.0,26.26,1117.0,0.97
+G5694,"new: return period per cell, all cells drive",bilinear,0.0,26.26,1117.0,0.97
+G5694,"new: return period per cell, dry below 1.5 years",bilinear,0.0,21.25,741.0,0.97
+G5694,today: one flood map for the station,,0.02,26.26,1117.0,12.54
+G5694,new: return period per cell,nearest,0.02,23.98,886.0,1.11
+G5694,new: return period per cell,bilinear,0.02,24.26,906.0,0.97
+G5694,"new: return period per cell, cells drive from 500 km2",nearest,0.02,24.16,903.0,1.11
+G5694,"new: return period per cell, cells drive from 500 km2",bilinear,0.02,24.22,903.0,0.97
+G5694,"new: return period per cell, all cells drive",bilinear,0.02,24.26,906.0,0.97
+G5694,"new: return period per cell, dry below 1.5 years",bilinear,0.02,20.83,713.0,0.97
+G5694,today: one flood map for the station,,0.05,26.26,1117.0,12.54
+G5694,new: return period per cell,nearest,0.05,20.33,527.0,1.11
+G5694,new: return period per cell,bilinear,0.05,20.31,467.0,0.97
+G5694,"new: return period per cell, cells drive from 500 km2",nearest,0.05,20.8,547.0,1.11
+G5694,"new: return period per cell, cells drive from 500 km2",bilinear,0.05,20.7,545.0,0.97
+G5694,"new: return period per cell, all cells drive",bilinear,0.05,20.31,467.0,0.97
+G5694,"new: return period per cell, dry below 1.5 years",bilinear,0.05,18.8,467.0,0.97
+G5694,today: one flood map for the station,,0.1,26.26,1117.0,12.54
+G5694,new: return period per cell,nearest,0.1,17.24,395.0,1.11
+G5694,new: return period per cell,bilinear,0.1,16.84,354.0,0.97
+G5694,"new: return period per cell, cells drive from 500 km2",nearest,0.1,17.54,398.0,1.11
+G5694,"new: return period per cell, cells drive from 500 km2",bilinear,0.1,17.28,382.0,0.97
+G5694,"new: return period per cell, all cells drive",bilinear,0.1,16.84,354.0,0.97
+G5694,"new: return period per cell, dry below 1.5 years",bilinear,0.1,16.21,354.0,0.97
+G5694,today: one flood map for the station,,0.2,24.98,990.0,12.54
+G5694,new: return period per cell,nearest,0.2,12.46,137.0,1.11
+G5694,new: return period per cell,bilinear,0.2,11.69,115.0,0.97
+G5694,"new: return period per cell, cells drive from 500 km2",nearest,0.2,12.6,138.0,1.11
+G5694,"new: return period per cell, cells drive from 500 km2",bilinear,0.2,12.3,133.0,0.97
+G5694,"new: return period per cell, all cells drive",bilinear,0.2,11.69,115.0,0.97
+G5694,"new: return period per cell, dry below 1.5 years",bilinear,0.2,11.54,115.0,0.97

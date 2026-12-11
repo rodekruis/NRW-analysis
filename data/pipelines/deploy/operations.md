@@ -4,7 +4,7 @@ How to start, monitor and debug pipeline jobs in Azure. See the [deployment READ
 
 ## Manually starting a job
 
-`function/run_pipeline_job.sh` starts a one-off run on the `test` or `staging` environment. It calls the `POST /api/pipeline-jobs` route of the environment's scheduler Function App, which submits the Batch job(s) with its own settings and managed identity. Logs of these jobs have run origin `manual`. In production, jobs are only started by the daily schedule.
+`function/run_pipeline_job.sh` starts a one-off run on the `test` or `staging` environment. It calls the `POST /api/pipeline-jobs` route of the environment's scheduler Function App, which submits the Batch job(s) with its own settings and managed identity. Logs of these jobs have run origin `manual`. In production, new runs are only started by the daily schedule; to repeat a production job, see [Re-running a job](#re-running-a-job).
 
 ### Prerequisites
 
@@ -15,6 +15,8 @@ How to start, monitor and debug pipeline jobs in Azure. See the [deployment READ
 ```zsh
 brew update && brew install azure-cli
 ```
+
+> Note: the Easy Auth configs of the Azure Function Apps need to trust 04b07795-8ddb-461a-bbee-02f9e1bf7b46, the client ID of the Azure CLI application.
 
 ### Starting a run
 
@@ -36,18 +38,40 @@ All options are optional. `--environment` defaults to `test`. Without the other 
 
 The script prints the IDs of the submitted Batch jobs.
 
-## Re-running a failed production job
+## Re-running a job
 
-The manual route is not available in production, but the daily timer function can be triggered by hand:
+`function/rerun_pipeline_job.sh` re-runs an existing Batch job, e.g. a failed scheduled job in production. It calls the `POST /api/pipeline-jobs/<job-id>/rerun` route of the environment's scheduler Function App, which is available in all environments. The Function App looks up the job in its Batch account and submits a new job with the same pipeline command: the same hazard, config, mock and countries.
 
-1. Check in the Batch account that the earlier job really failed (see [Checking job status](#checking-job-status)). A re-run starts a new job and does not resume the failed one, so re-running a job that is still running or succeeded processes the same data twice.
-2. In the Azure Portal, open the production scheduler Function App (`nrw-batch-scheduler-prod`) → **Functions** → `daily_pipeline_scheduler` → **Code + Test** → **Test/Run** → **Run**. This needs Contributor access on the Function App.
-3. Open the new job in the Batch account to follow it.
+The new job:
 
-Limitations:
+- gets its own job ID (`nrw-<hazard>-<yyyymmdd-HHMMSS>` of the moment of the re-run) and its own task log container;
+- uses the current Function App settings and Key Vault secrets, and the current `pipelines:<NRW_ENVIRONMENT>` image;
+- has run origin `manual`, so it can be told apart from the regular daily run in the logs.
 
-- It submits exactly the jobs of the daily schedule, with live data. You cannot select a hazard or country.
-- The run has run origin `scheduled`, like the regular daily run. Note the time of the re-run to tell the two apart in the logs.
+It does not resume the original job. Check in the Batch account that the original job really failed (see [Checking job status](#checking-job-status)): re-running a job that is still running or succeeded processes the same data twice.
+
+The route only accepts jobs that this scheduler submitted on the environment's own pool, with a pipeline command it would build identically. Otherwise it returns `422`; an unknown job ID returns `404`. It refuses all requests (`503`) while Easy Auth is not enabled on the Function App.
+
+### Prerequisites
+
+The same as for [manually starting a job](#prerequisites), with `NRW_SCHEDULER_PROD_CLIENT_ID` set for production.
+
+### Re-running
+
+From `data/pipelines/deploy/`:
+
+```bash
+./function/rerun_pipeline_job.sh --job-id <job-id> [--environment prod|staging|test]
+```
+
+`--environment` defaults to `prod`. For example:
+
+```bash
+# Re-run a failed scheduled floods job in production
+./function/rerun_pipeline_job.sh --job-id nrw-floods-20261124-120000
+```
+
+The script prints the ID of the new Batch job and of the job it re-ran.
 
 ## Checking job status
 
@@ -213,3 +237,4 @@ The email only says that a task failed, not why: check the logs above. The alert
 | Task ends with exit code 137                    | The pipeline ran out of memory on the node.                                                                                                                                                                                              |
 | Task is terminated after 10 hours               | The task hit its maximum run time (`TASK_MAX_WALL_CLOCK_TIME` in [batch_client.py](function/batch_client.py)).                                                                                                                           |
 | Manual run script fails with a permission error | Check the [prerequisites](#prerequisites) for the target environment.                                                                                                                                                                    |
+| Re-run script fails with `503`                  | Easy Auth is not enabled on the scheduler Function App, so the re-run route refuses all requests. Enable Entra ID authentication, limited to the developer group.                                                                        |

@@ -24,6 +24,9 @@ If the merge conflicts:
 - **Outside `data/analysis/`:** take NRW's version.
 - **`data/pyproject.toml`:** keep NRW's lines and add back the dev dependencies and `DEP004` ignores that the analyses need.
 - **`data/uv.lock`:** take NRW's version, then run `uv lock` in `data/`.
+- **`pyrightconfig.json`:** keep NRW's lines and add back `data/analysis` to `include` and the analysis paths to `exclude`.
+
+After the merge, run the checks below. If an analysis no longer runs, fix or pin it as described in [data/analysis/AGENTS.md](../data/analysis/AGENTS.md).
 
 ## Differences from NRW
 

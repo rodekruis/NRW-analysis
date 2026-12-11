@@ -2,17 +2,18 @@
 Flood footprint from a return period per GloFAS cell, in three steps:
 
 1. discharge to return period, on each cell's own Gumbel curve of annual peak discharge;
-2. return period from the GloFAS grid onto the flood map grid;
+2. return period from the GloFAS grid onto the flood map grid, each pixel blending the four cells
+   around it (bilinear, as CLIMADA does by default);
 3. return period to depth, interpolated between the flood maps.
 
 Our own implementation of CLIMADA's GloFAS river flood module (rp_comp, regrid and flood_depth in
-climada_petals.hazard.rf_glofas.transform_ops), on plain arrays and grids.
+climada_petals.hazard.rf_glofas.transform_ops), on plain arrays and grids. Importing CLIMADA
+instead would only replace this module, with an adapter to its xarray inputs.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from enum import StrEnum
 from itertools import pairwise
 
 import numpy as np
@@ -24,14 +25,6 @@ ZERO_DEPTH_RETURN_PERIOD = 1.0
 
 # Bounds the memory of the temporary arrays that regridding needs per flood map pixel.
 _REGRIDDING_CHUNK_ROWS = 512
-
-
-class RegriddingMethod(StrEnum):
-    # Each pixel takes the return period of the nearest cell that drives the footprint.
-    NEAREST = "nearest"
-    # Each pixel blends the four cells around it. Cells that do not drive the footprint first
-    # take the return period of the nearest cell that does.
-    BILINEAR = "bilinear"
 
 
 def compute_return_period(
@@ -60,15 +53,15 @@ def regrid_return_period(
     source_transform: Affine,
     target_transform: Affine,
     target_shape: tuple[int, int],
-    method: RegriddingMethod,
     target_mask: np.ndarray | None = None,
 ) -> np.ndarray:
     """
-    Bring return periods from the GloFAS grid onto the flood map grid.
+    Bring return periods from the GloFAS grid onto the flood map grid: each pixel blends the four
+    cells around it, bilinearly.
 
-    Only cells with a finite return period drive the result. Pixels outside target_mask, and all
-    pixels when no cell drives, are NaN. Distances are in degrees, so slightly anisotropic away
-    from the equator.
+    Only cells with a finite return period drive the result; the others first take the return
+    period of the nearest cell that does. Pixels outside target_mask, and all pixels when no cell
+    drives, are NaN. Distances are in degrees, so slightly anisotropic away from the equator.
     """
     _require_north_up(source_transform)
     _require_north_up(target_transform)
@@ -79,11 +72,7 @@ def regrid_return_period(
         return regridded
 
     pixel_x, pixel_y = _cell_centres(target_transform, target_shape)
-    sample = (
-        _nearest_sampler(return_period, drives, source_transform)
-        if method == RegriddingMethod.NEAREST
-        else _bilinear_sampler(return_period, drives, source_transform)
-    )
+    sample = _bilinear_sampler(return_period, drives, source_transform)
 
     for start_row in range(0, target_shape[0], _REGRIDDING_CHUNK_ROWS):
         rows = slice(start_row, start_row + _REGRIDDING_CHUNK_ROWS)

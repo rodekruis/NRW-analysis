@@ -29,7 +29,6 @@ def _make_curves() -> GlofasReturnPeriodCurves:
     return GlofasReturnPeriodCurves(
         location=np.array([[1.0, 2.0, 3.0], [4.0, 5.0, np.nan]]),
         scale=np.array([[0.1, 0.2, 0.3], [0.4, 0.5, np.nan]]),
-        upstream_area=np.array([[1e9, 2e9, 3e9], [4e9, 5e9, np.nan]]),
         transform=from_origin(35.0, -16.0, _CELL_SIZE, _CELL_SIZE),
         crs=DEFAULT_CRS,
     )
@@ -67,7 +66,6 @@ def test_curves_survive_a_round_trip_through_geotiff(tmp_path: Path):
     # Assert
     np.testing.assert_array_equal(loaded.location, curves.location)
     np.testing.assert_array_equal(loaded.scale, curves.scale)
-    np.testing.assert_array_equal(loaded.upstream_area, curves.upstream_area)
     assert loaded.transform == curves.transform
     assert loaded.crs == DEFAULT_CRS
 

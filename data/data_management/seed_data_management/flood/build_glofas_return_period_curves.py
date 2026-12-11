@@ -34,7 +34,6 @@ LATITUDE = "lat"
 LONGITUDE = "lon"
 LOCATION = "location"
 SCALE = "scale"
-UPSTREAM_AREA = "upstream_area"
 
 
 @dataclass(frozen=True)
@@ -49,16 +48,16 @@ class GlobalFile:
 class GlobalFiles:
     location: GlobalFile
     scale: GlobalFile
-    upstream_area: GlobalFile
 
 
 GLOBAL_FILES_BY_GLOFAS_VERSION = {
     "v4": GlobalFiles(
         location=GlobalFile("flood_threshold_glofas_v4_mu.nc", "mu", "lat", "lon"),
         scale=GlobalFile("flood_threshold_glofas_v4_sigma.nc", "sigma", "lat", "lon"),
-        upstream_area=GlobalFile(
-            "uparea_glofas_v4_0.nc", "uparea", "latitude", "longitude"
-        ),
+    ),
+    "v5": GlobalFiles(
+        location=GlobalFile("flood_threshold_glofas_v5_mu.nc", "mu", "lat", "lon"),
+        scale=GlobalFile("flood_threshold_glofas_v5_sigma.nc", "sigma", "lat", "lon"),
     ),
 }
 
@@ -113,16 +112,13 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def load_global_curves(glofas_version: str, cache_directory: Path) -> xr.Dataset:
-    """The three global files as one dataset. They are read lazily, so only the clipped cells are loaded."""
+    """The global files as one dataset. They are read lazily, so only the clipped cells are loaded."""
     global_files = GLOBAL_FILES_BY_GLOFAS_VERSION[glofas_version]
     variables = {
         LOCATION: _open_global_file(
             global_files.location, glofas_version, cache_directory
         ),
         SCALE: _open_global_file(global_files.scale, glofas_version, cache_directory),
-        UPSTREAM_AREA: _open_global_file(
-            global_files.upstream_area, glofas_version, cache_directory
-        ),
     }
 
     reference = variables[LOCATION]
@@ -180,7 +176,6 @@ def clip_to_bounds(
     return GlofasReturnPeriodCurves(
         location=clipped[LOCATION].to_numpy().astype(np.float64),
         scale=clipped[SCALE].to_numpy().astype(np.float64),
-        upstream_area=clipped[UPSTREAM_AREA].to_numpy().astype(np.float64),
         transform=from_origin(
             float(clipped[LONGITUDE][0]) - cell_size / 2,
             float(clipped[LATITUDE][0]) + cell_size / 2,

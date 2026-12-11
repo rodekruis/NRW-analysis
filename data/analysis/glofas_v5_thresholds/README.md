@@ -30,6 +30,8 @@ A station's forecast and thresholds come from the GloFAS cell of its coordinates
 
 All scripts read the stations from a local clone of the seed repo (`SEED_DATA_REPO_ROOT` in `data/.env`). They do not need the NRW API.
 
+The committed results were made with the seed data from before the station location fixes (rodekruis/NRW#549) and the v5 station thresholds (rodekruis/NRW#583). On later seed data, the scripts give other numbers for the seed thresholds and the station locations.
+
 - `download_reanalysis.py` downloads the v4 (1979–2025) and v5 (1980–2025) daily discharge from the [CEMS Early Warning Data Store](https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical). The stations are grouped into boxes; the data store allows one year per request. Downloads go to `data/data/glofas-reanalysis/` and are skipped when already there, so an interrupted run can be resumed. It then keeps a 7×7-cell window around each station's cell in `station_discharge_<version>.nc`.
 - `compare_thresholds.py` computes the v5 thresholds per station, with and without the trend step, and compares them with the v4 thresholds of the same cell. It checks the method by refitting v4 (1979–2022) against ECMWF's published v4 curves, and checks whether the river moved to a neighbouring cell in v5.
 - `make_slides.py` writes `results/glofas_v5_thresholds_slides.md`, a short [Marp](https://marp.app) slide deck, and its charts from the comparison and the location proposal. Its texts are filled in from the results, so rerun it after these change instead of editing the deck.

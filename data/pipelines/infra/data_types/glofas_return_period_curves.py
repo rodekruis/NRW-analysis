@@ -10,8 +10,7 @@ from rasterio.transform import Affine
 
 _LOCATION_BAND = "location"
 _SCALE_BAND = "scale"
-_UPSTREAM_AREA_BAND = "upstream_area"
-_BAND_NAMES = (_LOCATION_BAND, _SCALE_BAND, _UPSTREAM_AREA_BAND)
+_BAND_NAMES = (_LOCATION_BAND, _SCALE_BAND)
 
 # How far, in cells, two grids may be apart and still count as the same lattice.
 _GRID_ALIGNMENT_TOLERANCE_CELLS = 0.01
@@ -24,13 +23,12 @@ def get_glofas_return_period_curves_filename(country: str, glofas_version: str) 
 @dataclass
 class GlofasReturnPeriodCurves:
     """
-    Per GloFAS cell: the Gumbel curve of annual peak discharge (location and scale, m3/s) and the
-    upstream area (m2). Cells without a curve are NaN.
+    Per GloFAS cell: the Gumbel curve of annual peak discharge (location and scale, m3/s). Cells
+    without a curve are NaN.
     """
 
     location: np.ndarray
     scale: np.ndarray
-    upstream_area: np.ndarray
     transform: Affine
     crs: str
 
@@ -47,7 +45,7 @@ class GlofasReturnPeriodCurves:
                 raise ValueError(
                     f"Return period curves miss bands {missing_bands}; found {dataset.descriptions}"
                 )
-            location, scale, upstream_area = (
+            location, scale = (
                 dataset.read(band_index_by_name[name], masked=True)
                 .astype(np.float64)
                 .filled(np.nan)
@@ -56,13 +54,12 @@ class GlofasReturnPeriodCurves:
             return GlofasReturnPeriodCurves(
                 location=location,
                 scale=scale,
-                upstream_area=upstream_area,
                 transform=dataset.transform,
                 crs=str(dataset.crs),
             )
 
     def write_geotiff(self, path: Path) -> None:
-        bands = (self.location, self.scale, self.upstream_area)
+        bands = (self.location, self.scale)
         with rasterio.open(
             path,
             "w",
@@ -128,7 +125,6 @@ class GlofasReturnPeriodCurves:
         return GlofasReturnPeriodCurves(
             location=align(self.location),
             scale=align(self.scale),
-            upstream_area=align(self.upstream_area),
             transform=transform,
             crs=self.crs,
         )

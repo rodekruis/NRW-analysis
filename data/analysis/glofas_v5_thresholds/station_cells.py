@@ -13,12 +13,18 @@ import xarray as xr
 from analysis.glofas_v5_thresholds.gumbel import gumbel_threshold
 from analysis.glofas_v5_thresholds.stations import GLOFAS_CELL_SIZE_DEGREES, Station
 from data_management.seed_data_management.flood.build_glofas_return_period_curves import (
+    DEFAULT_CACHE_DIRECTORY,
+    GLOFAS_AUXILIARY_DATA_URL,
     LATITUDE,
+    load_global_curves,
     LOCATION,
     LONGITUDE,
     SCALE,
-    UPSTREAM_AREA,
 )
+from shared.download_helpers import download_file
+
+UPSTREAM_AREA = "upstream_area"
+V4_UPSTREAM_AREA_FILENAME = "uparea_glofas_v4_0.nc"
 
 # The smallest upstream area of a GloFAS v4 reporting point, see https://confluence.ecmwf.int/spaces/CEMS/pages/554157279/Pre-operational+GloFAS+release+v5
 MINIMUM_V4_UPSTREAM_AREA_SQUARE_KILOMETRES = 250
@@ -50,6 +56,22 @@ class StationCell:
     seed_thresholds_on_cell: bool
     # Of the cells the station's coordinates touch; below the reporting-point minimum, the forecast may come from a dry cell.
     smallest_touching_upstream_area_square_kilometres: float
+
+
+def load_v4_curves() -> xr.Dataset:
+    """ECMWF's v4 curves, with the upstream area of each cell that the seed data script no longer loads."""
+    curves = load_global_curves("v4", DEFAULT_CACHE_DIRECTORY)
+    path = download_file(
+        f"{GLOFAS_AUXILIARY_DATA_URL}/{V4_UPSTREAM_AREA_FILENAME}",
+        DEFAULT_CACHE_DIRECTORY / "v4" / V4_UPSTREAM_AREA_FILENAME,
+    )
+    upstream_area = xr.open_dataset(path)["uparea"].rename(
+        {"latitude": LATITUDE, "longitude": LONGITUDE}
+    )
+    for coordinate in (LATITUDE, LONGITUDE):
+        if not np.array_equal(curves[coordinate], upstream_area[coordinate]):
+            raise ValueError(f"Upstream area is on a different {coordinate} grid")
+    return curves.assign({UPSTREAM_AREA: upstream_area})
 
 
 def locate_station_cell(station: Station, v4_curves: xr.Dataset) -> StationCell:

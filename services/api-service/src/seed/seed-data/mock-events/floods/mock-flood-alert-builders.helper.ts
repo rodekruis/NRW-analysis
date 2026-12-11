@@ -39,7 +39,7 @@ const MOCK_DISCHARGE_PRE_ONSET_START_RATIO = 0.85;
 // Default peak day relative to the start day, after which the discharge recedes
 const MOCK_DISCHARGE_PEAK_OFFSET_DAYS = 1;
 // Max relative dip from the peak (= medianDischarge) after onset. Must stay below the smallest
-// headroom between a mock medianDischarge and its return-period threshold (currently 4.5% at G5220).
+// headroom between a mock medianDischarge and its return-period threshold (currently 4.8% at G5220).
 const MOCK_DISCHARGE_MAX_DIP_AFTER_ONSET = 0.03;
 
 interface MockWaterDischargeDay {

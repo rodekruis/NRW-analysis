@@ -23,6 +23,17 @@ test('multi-country: shows map zoomed to countries without event markers', async
   await expect(nrwPage.map.eventMarkers).toHaveCount(0);
 });
 
+test('shows the empty state in the events panel', async ({ nrwPage }) => {
+  // Act
+  await nrwPage.goto({ countryCodes: noEvents.countryCodes });
+
+  // Assert
+  await expect(nrwPage.eventsPanel.emptyStateTitle).toBeVisible();
+  await expect(nrwPage.eventsPanel.emptyStateDescription).toBeVisible();
+  await expect(nrwPage.eventsPanel.eventCards).toHaveCount(0);
+  await expect(nrwPage.map.canvas).toBeVisible();
+});
+
 test(
   'single country: map zoomed to the country',
   visualTest,

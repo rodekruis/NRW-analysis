@@ -49,20 +49,23 @@ flowchart LR
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Scheduled run                 | `daily_pipeline_scheduler` in [function/function_app.py](function/function_app.py) (production only)                                                                                      | Daily at 12:00 UTC; one job per hazard in `SCHEDULED_HAZARD_TYPES` (now: floods) |
 | Manual run                    | `manual_pipeline_scheduler` route in [function/function_app.py](function/function_app.py) (test and staging only), called by [function/run_pipeline_job.sh](function/run_pipeline_job.sh) | By hand, see [operations.md](operations.md#manually-starting-a-job)              |
+| Re-run of a job               | `pipeline_job_rerun` route in [function/function_app.py](function/function_app.py) (all environments), called by [function/rerun_pipeline_job.sh](function/rerun_pipeline_job.sh)         | By hand, see [operations.md](operations.md#re-running-a-job)                     |
 | Publish pipeline image        | `.github/workflows/publish_<env>_pipeline_docker_image.yml` → [build-and-push-image.sh](build-and-push-image.sh)                                                                          | See [CI/CD](#cicd)                                                               |
 | Deploy scheduler Function App | `.github/workflows/deploy_<env>_pipeline_scheduler.yml`                                                                                                                                   | See [CI/CD](#cicd)                                                               |
 
 ## Files in this folder
 
-| File                                                                                             | Purpose                                                                                                                |
-| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| [Dockerfile](Dockerfile)                                                                         | Image run by the Batch tasks. Build context is `data/`. YAML configs are baked in, so config changes need a new image. |
-| [build-and-push-image.sh](build-and-push-image.sh)                                               | Builds and pushes the image (`test`, `staging`) or promotes `staging` to `production`. Used by the publish workflows.  |
-| [function/function_app.py](function/function_app.py)                                             | Timer trigger (production) or Entra-protected HTTP route (test, staging) of the scheduler Function App.                |
-| [function/batch_client.py](function/batch_client.py)                                             | Builds and submits the Batch job and container task. Shared by scheduled and manual runs, so both behave the same.     |
-| [function/pipeline_run_request.py](function/pipeline_run_request.py)                             | Validates the optional JSON body of the manual run route.                                                              |
-| [function/run_pipeline_job.sh](function/run_pipeline_job.sh)                                     | Starts a manual run on test or staging through the HTTP route.                                                         |
-| [function/requirements.txt](function/requirements.txt), [function/host.json](function/host.json) | Function App packaging.                                                                                                |
+| File                                                                                             | Purpose                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Dockerfile](Dockerfile)                                                                         | Image run by the Batch tasks. Build context is `data/`. YAML configs are baked in, so config changes need a new image.                                                                   |
+| [build-and-push-image.sh](build-and-push-image.sh)                                               | Builds and pushes the image (`test`, `staging`) or promotes `staging` to `production`. Used by the publish workflows.                                                                    |
+| [function/function_app.py](function/function_app.py)                                             | Timer trigger (production) or Entra-protected manual run route (test, staging), plus the Entra-protected re-run route, of the scheduler Function App.                                    |
+| [function/batch_client.py](function/batch_client.py)                                             | Builds and submits the Batch job and container task. Shared by scheduled, manual and re-runs, so all behave the same. Reads the pipeline command back from an existing job for a re-run. |
+| [function/pipeline_run_request.py](function/pipeline_run_request.py)                             | Validates the optional JSON body of the manual run route.                                                                                                                                |
+| [function/run_pipeline_job.sh](function/run_pipeline_job.sh)                                     | Starts a manual run on test or staging through the HTTP route.                                                                                                                           |
+| [function/rerun_pipeline_job.sh](function/rerun_pipeline_job.sh)                                 | Re-runs an existing Batch job of any environment through the re-run route.                                                                                                               |
+| [function/pipeline_job_common.sh](function/pipeline_job_common.sh)                               | Login, settings and HTTP helpers shared by the two scripts above.                                                                                                                        |
+| [function/requirements.txt](function/requirements.txt), [function/host.json](function/host.json) | Function App packaging.                                                                                                                                                                  |
 
 ## Environments
 
@@ -74,7 +77,7 @@ flowchart LR
 | Batch account / pool                         | `nrwbatchtest` / `nrwbatchtestpool` | `nrwbatchtest` / `nrwbatchstagingpool` | `nrwbatchprod` / `nrwbatchprodpool` |
 | Storage account (container `nrw-data-cache`) | `nrwbatchtest`                      | `nrwbatchstaging`                      | `nrwbatchprod`                      |
 | Application Insights                         | `nrw-batch-scheduler-test`          | `nrw-batch-scheduler-staging`          | `nrw-batch-scheduler-prod`          |
-| Environment name for the manual run scripts  | `test`                              | `staging`                              | N/A                                 |
+| Environment name for the manual run scripts  | `test`                              | `staging`                              | `prod` (re-run script only)         |
 
 Test and staging share their Batch, storage, Key Vault and Application Insights resources. They differ only in their scheduler Function App, whose settings (environment, API URL, API key) are passed on to the job, and in the image tag.
 

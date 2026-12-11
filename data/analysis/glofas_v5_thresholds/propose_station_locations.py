@@ -8,12 +8,14 @@ from analysis.glofas_v5_thresholds.compare_thresholds import (
     RETURN_PERIODS,
 )
 from analysis.glofas_v5_thresholds.gumbel import gumbel_threshold
-from analysis.glofas_v5_thresholds.station_cells import locate_station_cell, Placement
+from analysis.glofas_v5_thresholds.station_cells import (
+    load_v4_curves,
+    locate_station_cell,
+    Placement,
+)
 from analysis.glofas_v5_thresholds.stations import load_stations
 from data_management.seed_data_management.flood.build_glofas_return_period_curves import (
-    DEFAULT_CACHE_DIRECTORY,
     LATITUDE,
-    load_global_curves,
     LOCATION,
     LONGITUDE,
     SCALE,
@@ -26,7 +28,7 @@ SMALLER_STREAM_SHARE = 0.5
 
 
 def main() -> None:
-    v4_curves = load_global_curves("v4", DEFAULT_CACHE_DIRECTORY)
+    v4_curves = load_v4_curves()
     rows = []
     for station in load_stations(get_seed_data_repo_path()):
         cell = locate_station_cell(station, v4_curves)

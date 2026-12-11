@@ -34,11 +34,6 @@ const ALERT_CLASS_ORDER: Record<AlertClass, number> = {
 //
 // NOTE: 'singleThreshold' is used when a dimension (severity or probability) has only one threshold level,
 // meaning that dimension does not differentiate between alert classes.
-// In practice, all current configs use either multi-sev + single-prob, or single-sev + multi-prob, or both single.
-// Multi-sev + multi-prob is not used, and would in the current setup lead to counterintuitive results because probability is conditional on severity
-// as probability is calculated as % of runs exceeding identified severity threshold
-// which means: lower severity threshold is easier to exceed > higher probability > higher probability class > potentially higher alert class for less severe alert (depending on exact threshold configurations)
-// TODO AB#41119: resolve this computation problem
 const ALERT_CLASS_MATRIX: AlertClassMatrix = {
   [singleThreshold]: {
     [singleThreshold]: AlertClass.high, // when both dimensions are 'singleThreshold', we classify as 'high' for now
@@ -150,7 +145,9 @@ export class AlertClassificationService {
       }
     }
 
-    const alertClass = this.computeAlertClass(alertClassPerTimeInterval);
+    const alertClass = this.getHighestAlertClass(
+      alertClassPerTimeInterval.values(),
+    );
 
     const reachesPeakAlertClassAt = this.computeReachesPeakAlertClassAt({
       alertClassPerTimeInterval,
@@ -210,6 +207,10 @@ export class AlertClassificationService {
     );
   }
 
+  // Steps down through every severity class from the median's, and takes the highest alert class found.
+  // A lower threshold is exceeded by at least as many runs, so a lower severity class can have a higher
+  // probability class, and with that a higher alert class. Taking the highest guarantees that a forecast
+  // in which every run is equal or higher never gets a lower alert class.
   private computeAlertClassForTimeInterval({
     group,
     sortedSeverityLevels,
@@ -219,20 +220,32 @@ export class AlertClassificationService {
     sortedSeverityLevels: ClassLevelDto[];
     sortedProbabilityLevels: ClassLevelDto[];
   }): AlertClass | null {
-    const severityClass = this.classifyValue({
-      value: group.medianValue,
-      sortedLevelsDescending: sortedSeverityLevels,
-    });
-    if (!severityClass) {
-      return null;
-    }
+    const severityLevelsAtOrBelowMedian = sortedSeverityLevels.filter(
+      (level) => group.medianValue >= level.threshold,
+    );
+    const alertClassPerSeverityLevel = severityLevelsAtOrBelowMedian.map(
+      (severityLevel) =>
+        this.computeAlertClassForSeverityLevel({
+          severityLevel,
+          runValues: group.ensembleRunValues,
+          sortedProbabilityLevels,
+        }),
+    );
+    return this.getHighestAlertClass(alertClassPerSeverityLevel);
+  }
 
-    const severityThreshold =
-      sortedSeverityLevels.find((l) => l.label === severityClass)?.threshold ??
-      0;
+  private computeAlertClassForSeverityLevel({
+    severityLevel,
+    runValues,
+    sortedProbabilityLevels,
+  }: {
+    severityLevel: ClassLevelDto;
+    runValues: number[];
+    sortedProbabilityLevels: ClassLevelDto[];
+  }): AlertClass | null {
     const probability = this.computeProbability({
-      runValues: group.ensembleRunValues,
-      severityThreshold,
+      runValues,
+      severityThreshold: severityLevel.threshold,
     });
     const probabilityClass = this.classifyValue({
       value: probability,
@@ -241,8 +254,7 @@ export class AlertClassificationService {
     if (!probabilityClass) {
       return null;
     }
-
-    return ALERT_CLASS_MATRIX[severityClass]?.[probabilityClass] ?? null;
+    return ALERT_CLASS_MATRIX[severityLevel.label]?.[probabilityClass] ?? null;
   }
 
   private classifyValue({
@@ -277,6 +289,7 @@ export class AlertClassificationService {
   // Only used by EventFloodsDetailsService, but lives here so the probability it exposes
   // cannot drift from classification semantics: % of runs exceeding the severity-class
   // threshold resolved from the median, not the median value itself.
+  // When a lower severity class sets the alert class, this still uses the median's class.
   public computeExceedanceProbability({
     medianValue,
     runValues,
@@ -301,13 +314,13 @@ export class AlertClassificationService {
     });
   }
 
-  private computeAlertClass(
-    alertClassPerTimeInterval: Map<string, AlertClass | null>,
+  private getHighestAlertClass(
+    alertClasses: Iterable<AlertClass | null>,
   ): AlertClass | null {
     let highestAlertClass: AlertClass | null = null;
     let highestAlertClassOrder = -1;
 
-    for (const alertClass of alertClassPerTimeInterval.values()) {
+    for (const alertClass of alertClasses) {
       if (alertClass === null) continue;
 
       const alertClassOrder = ALERT_CLASS_ORDER[alertClass];

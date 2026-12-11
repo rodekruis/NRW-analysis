@@ -1,6 +1,8 @@
 {
-  "include": ["data/pipelines"],
+  "include": ["data/pipelines", "data/analysis"],
   "exclude": [
+    "data/analysis/flood_footprint",
+    "data/analysis/glofas_v5_thresholds/make_slides.py",
     "**/__pycache__",
     "**/.venv",
     "**/node_modules",

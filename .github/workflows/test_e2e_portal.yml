@@ -7,9 +7,15 @@ name: 'Test: E2E (Portal)'
 
 permissions:
   contents: read
+  pull-requests: read
 
 on:
   workflow_dispatch:
+    inputs:
+      go-web-app-ref:
+        description: 'go-web-app branch, tag or commit to test against'
+        required: false
+        default: 'nrw-develop'
   merge_group:
     types: [checks_requested]
   pull_request:
@@ -119,12 +125,38 @@ jobs:
         run: |
           (npm run start:services:ci:production > services-start-logs.txt 2>&1; echo $? > services-start-exit-code.txt) &
 
+      # A pull request can test against another go-web-app ref with a line "go-web-app-ref: <ref>" in its body.
+      # The body is read at run time, so re-running the job picks up an edited body.
+      - name: Determine go-web-app ref
+        id: go-web-app-ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DISPATCH_REF: ${{ inputs.go-web-app-ref }}
+        run: |
+          ref="nrw-develop"
+          if [ -n "$DISPATCH_REF" ]; then
+            ref="$DISPATCH_REF"
+          elif [ -n "$PR_NUMBER" ]; then
+            body=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+            override=$(printf '%s\n' "$body" | tr -d '\r' | sed -n 's/^[[:space:]]*go-web-app-ref:[[:space:]]*\(.*\)$/\1/p' | head -n 1 | sed 's/[[:space:]]*$//')
+            if [ -n "$override" ]; then
+              ref="$override"
+            fi
+          fi
+          if ! printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
+            echo "::error::Invalid go-web-app ref: $ref"
+            exit 1
+          fi
+          echo "Using go-web-app ref: $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
       - name: Clone go-web-app
         id: go-web-app
         uses: actions/checkout@v7
         with:
           repository: rodekruis/go-web-app
-          ref: nrw-develop
+          ref: ${{ steps.go-web-app-ref.outputs.ref }}
           path: ${{ env.goWebAppPath }}
 
       # The build only depends on the go-web-app commit and the APP_* variables in this workflow.

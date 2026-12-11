@@ -9,7 +9,6 @@ from data_management.seed_data_management.flood.build_glofas_return_period_curve
     LOCATION,
     LONGITUDE,
     SCALE,
-    UPSTREAM_AREA,
 )
 
 _CELL_SIZE = 0.05
@@ -24,7 +23,6 @@ def _make_global_curves() -> xr.Dataset:
         {
             LOCATION: ([LATITUDE, LONGITUDE], cell_numbers),
             SCALE: ([LATITUDE, LONGITUDE], cell_numbers / 10),
-            UPSTREAM_AREA: ([LATITUDE, LONGITUDE], cell_numbers * 1e9),
         },
         coords={LATITUDE: latitudes, LONGITUDE: longitudes},
     )
@@ -40,7 +38,6 @@ def test_clip_to_bounds_keeps_the_cells_with_their_centre_inside():
     # Assert
     np.testing.assert_array_equal(curves.location, [[5.0, 6.0], [9.0, 10.0]])
     np.testing.assert_array_equal(curves.scale, [[0.5, 0.6], [0.9, 1.0]])
-    np.testing.assert_array_equal(curves.upstream_area, [[5e9, 6e9], [9e9, 10e9]])
     assert curves.transform.a == pytest.approx(_CELL_SIZE)
     assert curves.transform.e == pytest.approx(-_CELL_SIZE)
     assert curves.transform.c == pytest.approx(35.05)

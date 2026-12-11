@@ -6,7 +6,6 @@ from pipelines.flood.footprint_method import (
     compute_return_period,
     interpolate_flood_depth,
     regrid_return_period,
-    RegriddingMethod,
 )
 from rasterio.transform import from_origin
 
@@ -67,7 +66,7 @@ def test_compute_return_period_handles_edge_values():
     assert np.isnan(result[2:]).all()
 
 
-def test_regrid_nearest_gives_each_pixel_its_own_cell():
+def test_regrid_blends_between_cell_centres():
     # Arrange
     return_period = np.array([[2.0, 20.0]])
 
@@ -77,41 +76,6 @@ def test_regrid_nearest_gives_each_pixel_its_own_cell():
         _CELL_TRANSFORM,
         _PIXEL_TRANSFORM,
         _PIXEL_SHAPE,
-        RegriddingMethod.NEAREST,
-    )
-
-    # Assert
-    np.testing.assert_array_equal(regridded, [[2, 2, 20, 20], [2, 2, 20, 20]])
-
-
-def test_regrid_nearest_skips_cells_that_do_not_drive():
-    # Arrange
-    return_period = np.array([[np.nan, 20.0]])
-
-    # Act
-    regridded = regrid_return_period(
-        return_period,
-        _CELL_TRANSFORM,
-        _PIXEL_TRANSFORM,
-        _PIXEL_SHAPE,
-        RegriddingMethod.NEAREST,
-    )
-
-    # Assert
-    np.testing.assert_array_equal(regridded, np.full(_PIXEL_SHAPE, 20.0))
-
-
-def test_regrid_bilinear_blends_between_cell_centres():
-    # Arrange
-    return_period = np.array([[2.0, 20.0]])
-
-    # Act
-    regridded = regrid_return_period(
-        return_period,
-        _CELL_TRANSFORM,
-        _PIXEL_TRANSFORM,
-        _PIXEL_SHAPE,
-        RegriddingMethod.BILINEAR,
     )
 
     # Assert: pixel centres at 0.25, 0.75, 1.25 and 1.75 degrees, cell centres at 0.5 and 1.5
@@ -119,7 +83,7 @@ def test_regrid_bilinear_blends_between_cell_centres():
     np.testing.assert_allclose(regridded[1], regridded[0])
 
 
-def test_regrid_bilinear_fills_cells_that_do_not_drive_before_blending():
+def test_regrid_fills_cells_that_do_not_drive_before_blending():
     # Arrange
     return_period = np.array([[np.nan, 20.0]])
 
@@ -129,15 +93,13 @@ def test_regrid_bilinear_fills_cells_that_do_not_drive_before_blending():
         _CELL_TRANSFORM,
         _PIXEL_TRANSFORM,
         _PIXEL_SHAPE,
-        RegriddingMethod.BILINEAR,
     )
 
     # Assert
     np.testing.assert_allclose(regridded, np.full(_PIXEL_SHAPE, 20.0))
 
 
-@pytest.mark.parametrize("method", list(RegriddingMethod))
-def test_regrid_leaves_pixels_outside_the_mask_empty(method: RegriddingMethod):
+def test_regrid_leaves_pixels_outside_the_mask_empty():
     # Arrange
     return_period = np.array([[2.0, 20.0]])
     mask = np.array([[True, False, False, True], [False, False, False, False]])
@@ -148,7 +110,6 @@ def test_regrid_leaves_pixels_outside_the_mask_empty(method: RegriddingMethod):
         _CELL_TRANSFORM,
         _PIXEL_TRANSFORM,
         _PIXEL_SHAPE,
-        method,
         target_mask=mask,
     )
 
@@ -158,14 +119,13 @@ def test_regrid_leaves_pixels_outside_the_mask_empty(method: RegriddingMethod):
     assert np.isnan(regridded[~mask]).all()
 
 
-@pytest.mark.parametrize("method", list(RegriddingMethod))
-def test_regrid_is_empty_when_no_cell_drives(method: RegriddingMethod):
+def test_regrid_is_empty_when_no_cell_drives():
     # Arrange
     return_period = np.full((1, 2), np.nan)
 
     # Act
     regridded = regrid_return_period(
-        return_period, _CELL_TRANSFORM, _PIXEL_TRANSFORM, _PIXEL_SHAPE, method
+        return_period, _CELL_TRANSFORM, _PIXEL_TRANSFORM, _PIXEL_SHAPE
     )
 
     # Assert
@@ -183,7 +143,6 @@ def test_regrid_rejects_a_south_up_grid():
             south_up_transform,
             _PIXEL_TRANSFORM,
             _PIXEL_SHAPE,
-            RegriddingMethod.NEAREST,
         )
 
 

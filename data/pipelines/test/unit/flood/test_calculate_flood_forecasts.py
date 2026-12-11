@@ -123,7 +123,7 @@ def _write_forecast(directory: Path) -> list[str]:
 
 
 def _make_data_provider(
-    directory: Path, place_code: str, ten_year_depth: float = _TEN_YEAR_DEPTH
+    directory: Path, place_codes: list[str], ten_year_depth: float = _TEN_YEAR_DEPTH
 ) -> DataProvider:
     station = LocationPoint(
         name="Test station",
@@ -147,7 +147,7 @@ def _make_data_provider(
             [
                 AlertConfig(
                     spatial_extent_name=_STATION_CODE,
-                    spatial_extent_place_codes=[place_code],
+                    spatial_extent_place_codes=place_codes,
                     temporal_extents=[{"lead-time-spectrum": ["0-day", "1-day"]}],
                 )
             ],
@@ -181,7 +181,6 @@ def _make_data_provider(
             GlofasReturnPeriodCurves(
                 location=np.full((2, 2), _GUMBEL_LOCATION),
                 scale=np.full((2, 2), _GUMBEL_SCALE),
-                upstream_area=np.full((2, 2), 1e10),
                 transform=from_origin(_WEST, _NORTH, _CELL_SIZE, _CELL_SIZE),
                 crs=DEFAULT_CRS,
             ),
@@ -239,16 +238,16 @@ def working_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def test_alert_exposes_the_population_around_the_cell_in_flood(working_directory: Path):
     # Arrange: the station's area holds the cell in flood and a calm cell south of it
-    data_provider = _make_data_provider(working_directory, _WEST_PLACE_CODE)
+    data_provider = _make_data_provider(working_directory, [_WEST_PLACE_CODE])
 
     # Act
     alerts = _run_forecast(data_provider, working_directory)
 
-    # Assert: only the pixels of the cell in flood are exposed
+    # Assert: the pixels around the cell in flood are exposed, the far side of the calm cell is not
     assert len(alerts) == 1
-    assert _get_exposed_population(alerts[0]) == {
-        _WEST_PLACE_CODE: _PIXELS_PER_CELL**2 * _PEOPLE_PER_PIXEL
-    }
+    exposed_population = _get_exposed_population(alerts[0])[_WEST_PLACE_CODE]
+    area_population = 2 * _PIXELS_PER_CELL**2 * _PEOPLE_PER_PIXEL
+    assert 0 < exposed_population < area_population
     median_return_periods = {
         severity.severity_value
         for severity in alerts[0].severity
@@ -257,24 +256,36 @@ def test_alert_exposes_the_population_around_the_cell_in_flood(working_directory
     assert median_return_periods == {2.0}
 
 
-def test_alert_stays_when_its_footprint_is_empty(working_directory: Path):
-    # Arrange: the station triggers, but its area only holds calm cells
-    data_provider = _make_data_provider(working_directory, _EAST_PLACE_CODE)
+def test_no_alert_when_its_footprint_is_empty(working_directory: Path):
+    # Arrange: the station triggers, but its area only holds a calm cell, and the water blended in
+    # from the cell in flood next to it stays below the minimum depth
+    data_provider = _make_data_provider(
+        working_directory, [_EAST_PLACE_CODE], ten_year_depth=0.4
+    )
 
     # Act
     alerts = _run_forecast(data_provider, working_directory)
 
     # Assert
-    assert len(alerts) == 1
-    assert _get_exposed_population(alerts[0]) == {_EAST_PLACE_CODE: 0.0}
-    assert len(alerts[0].severity) > 0
+    assert alerts == []
 
 
 def test_no_alert_when_the_flood_maps_do_not_cover_the_area(working_directory: Path):
     # Arrange
     data_provider = _make_data_provider(
-        working_directory, _WEST_PLACE_CODE, ten_year_depth=0.0
+        working_directory, [_WEST_PLACE_CODE], ten_year_depth=0.0
     )
+
+    # Act
+    alerts = _run_forecast(data_provider, working_directory)
+
+    # Assert
+    assert alerts == []
+
+
+def test_no_alert_when_the_alert_config_has_no_admin_areas(working_directory: Path):
+    # Arrange: the station triggers, but its alert config lists no admin areas
+    data_provider = _make_data_provider(working_directory, [])
 
     # Act
     alerts = _run_forecast(data_provider, working_directory)

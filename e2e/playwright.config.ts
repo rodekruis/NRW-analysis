@@ -35,19 +35,21 @@ export default defineConfig({
     bypassCSP: false,
     trace: 'retain-on-failure',
   },
+  // The Playwright VS Code extension enables only the first project by default,
+  // so the specs come first. Running them still runs the setup first.
   projects: [
+    {
+      name: 'chromium',
+      testDir: './nrw/tests',
+      dependencies: ['setup'],
+      use: { channel: 'chromium' },
+    },
     {
       name: 'setup',
       testDir: './nrw/setup',
       testMatch: '*.setup.ts',
       retries: 0,
       timeout: 600_000,
-    },
-    {
-      name: 'chromium',
-      testDir: './nrw/tests',
-      dependencies: ['setup'],
-      use: { channel: 'chromium' },
     },
   ],
 });

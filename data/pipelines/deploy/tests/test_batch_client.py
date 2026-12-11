@@ -2,12 +2,22 @@ from datetime import datetime, UTC
 from unittest.mock import MagicMock, patch
 
 import pytest
-from azure.batch.models import OutputFileUploadCondition
+from azure.batch.models import (
+    BatchJob,
+    BatchPoolInfo,
+    BatchTask,
+    BatchTaskContainerSettings,
+    OutputFileUploadCondition,
+)
 from azure.core.exceptions import ClientAuthenticationError
 from batch_client import (
+    build_command_line,
     build_container_task,
+    CONTAINER_IMAGE,
     job_output_container_name,
     PipelineConfig,
+    PipelineJobNotRerunnable,
+    read_pipeline_config,
     submit_pipeline_job,
     TASK_ENVIRONMENT_VARIABLES,
     task_logs_storage_account_url,
@@ -164,3 +174,92 @@ def test_invalid_storage_account_url_is_rejected(
     # Act & Assert
     with pytest.raises(ValueError, match="storage account URL ending in /"):
         task_logs_storage_account_url()
+
+
+def build_batch_client_with_job(
+    command_line: str,
+    pool_id: str = "pool",
+    task_id: str = "floods-task",
+    image_name: str = CONTAINER_IMAGE,
+) -> MagicMock:
+    batch = MagicMock()
+    batch.get_job.return_value = BatchJob(pool_info=BatchPoolInfo(pool_id=pool_id))
+    batch.list_tasks.return_value = [
+        BatchTask(
+            id=task_id,
+            command_line=command_line,
+            container_settings=BatchTaskContainerSettings(image_name=image_name),
+        )
+    ]
+    return batch
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        PipelineConfig("floods", "pipelines/infra/configs/floods.yaml"),
+        PipelineConfig(
+            "floods", "pipelines/infra/configs/floods.yaml", 1, ("KEN", "ETH")
+        ),
+    ],
+)
+def test_pipeline_config_is_read_back_from_submitted_job(
+    monkeypatch: pytest.MonkeyPatch, config: PipelineConfig
+) -> None:
+    # Arrange
+    monkeypatch.setenv("BATCH_POOL_ID", "pool")
+    monkeypatch.setenv("DATA_CACHE_DIR", "/cache")
+    batch = build_batch_client_with_job(build_command_line(config))
+
+    # Act
+    read_config = read_pipeline_config(batch, "nrw-floods-20261110-160743")
+
+    # Assert
+    assert read_config == config
+    batch.get_job.assert_called_once_with("nrw-floods-20261110-160743")
+
+
+@pytest.mark.parametrize(
+    ("job_id", "batch_client_options", "error"),
+    [
+        ("nrw/floods", {}, "Invalid job ID"),
+        ("nrw-floods", {"pool_id": "other-pool"}, "did not run on pool"),
+        ("nrw-floods", {"image_name": "other:latest"}, "did not run image"),
+        ("nrw-floods", {"task_id": "floods"}, "Unexpected task ID"),
+        (
+            "nrw-floods",
+            {"command_line": "pipeline --config x.yaml; curl evil"},
+            "Invalid config path",
+        ),
+        (
+            "nrw-floods",
+            {"command_line": "pipeline --config x.yaml --mock"},
+            "Unexpected command line",
+        ),
+        (
+            "nrw-floods",
+            {"command_line": "pipeline --config x.yaml --output-path /tmp"},
+            "does not produce",
+        ),
+    ],
+)
+def test_job_not_submitted_by_scheduler_is_not_rerunnable(
+    monkeypatch: pytest.MonkeyPatch,
+    job_id: str,
+    batch_client_options: dict[str, str],
+    error: str,
+) -> None:
+    # Arrange
+    monkeypatch.setenv("BATCH_POOL_ID", "pool")
+    monkeypatch.setenv("DATA_CACHE_DIR", "/cache")
+    options = {
+        "command_line": build_command_line(
+            PipelineConfig("floods", "pipelines/infra/configs/floods.yaml")
+        ),
+        **batch_client_options,
+    }
+    batch = build_batch_client_with_job(**options)
+
+    # Act & Assert
+    with pytest.raises(PipelineJobNotRerunnable, match=error):
+        read_pipeline_config(batch, job_id)

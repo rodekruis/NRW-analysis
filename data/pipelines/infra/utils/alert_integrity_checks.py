@@ -26,13 +26,11 @@ def check_centroid(event_name: str, centroid: Centroid | None) -> list[str]:
         return [f"Alert '{event_name}' centroid: not set"]
     if not (-90 <= centroid.latitude <= 90):
         errors.append(
-            f"Alert '{event_name}' centroid: latitude {centroid.latitude} "
-            f"out of range [-90, 90]"
+            f"Alert '{event_name}' {centroid}: latitude out of range [-90, 90]"
         )
     if not (-180 <= centroid.longitude <= 180):
         errors.append(
-            f"Alert '{event_name}' centroid: longitude {centroid.longitude} "
-            f"out of range [-180, 180]"
+            f"Alert '{event_name}' {centroid}: longitude out of range [-180, 180]"
         )
     return errors
 

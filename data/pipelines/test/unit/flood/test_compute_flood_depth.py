@@ -12,7 +12,6 @@ from pipelines.flood.compute_flood_depth import (
     determine_cell_return_periods,
 )
 from pipelines.flood.determine_alerts import TimeIntervalReturnPeriodSeverity
-from pipelines.flood.footprint_method import RegriddingMethod
 from pipelines.infra.data_types.flood_depth_provider import FloodDepthProvider
 from pipelines.infra.data_types.glofas_return_period_curves import (
     GlofasReturnPeriodCurves,
@@ -23,8 +22,6 @@ from shapely.geometry import box
 
 _FLOOD_MAP_NODATA = 0.0
 _MAXIMUM_RETURN_PERIOD = 500.0
-_LARGE_UPSTREAM_AREA = 1e10
-_SMALL_UPSTREAM_AREA = 1e8
 # Two GloFAS cells of 1 degree, west and east, under a flood map of 2 x 4 pixels of 0.5 degree.
 _CELL_TRANSFORM = from_origin(0, 1, 1, 1)
 _FLOOD_MAP_TRANSFORM = from_origin(0, 1, 0.5, 0.5)
@@ -77,13 +74,11 @@ def _make_cell_return_periods(west: float, east: float) -> RasterData:
 
 
 def _make_curves(
-    upstream_area: tuple[float, float] = (_LARGE_UPSTREAM_AREA, _LARGE_UPSTREAM_AREA),
     scale: tuple[float, float] = (100.0, 100.0),
 ) -> GlofasReturnPeriodCurves:
     return GlofasReturnPeriodCurves(
         location=np.array([[1000.0, 1000.0]]),
         scale=np.array([scale]),
-        upstream_area=np.array([upstream_area]),
         transform=_CELL_TRANSFORM,
         crs=DEFAULT_CRS,
     )
@@ -99,35 +94,37 @@ def _make_discharge(west: float, east: float) -> RasterData:
 
 
 def test_flood_depth_follows_the_return_period_of_each_cell():
-    # Arrange: the west cell is calm, the east cell is at 5.5 years
+    # Arrange: the west cell is calm, the east cell is at 5.5 years; the pixels between their
+    # centres blend them, at 1.0, 2.125, 4.375 and 5.5 years
     provider = _make_provider({10: 1.0, 20: 2.0})
 
     # Act
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.0),
         cell_return_periods=_make_cell_return_periods(1.0, 5.5),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
-        regridding_method=RegriddingMethod.NEAREST,
         minimum_flood_depth=0.0,
     )
 
-    # Assert
+    # Assert: depth is (return period - 1) / 9 of the 10-year map's 1 m
     assert flood_depth is not None
-    np.testing.assert_allclose(flood_depth.array[:, :2], 0.0)
-    np.testing.assert_allclose(flood_depth.array[:, 2:], 0.5)
+    np.testing.assert_allclose(
+        flood_depth.array[0], [0.0, 0.125, 0.375, 0.5], atol=1e-6
+    )
+    np.testing.assert_allclose(flood_depth.array[1], flood_depth.array[0])
     assert flood_depth.transform == _FLOOD_MAP_TRANSFORM
 
 
 def test_flood_depth_is_clipped_to_the_boundary():
-    # Arrange: the boundary covers only the two westernmost pixel columns
+    # Arrange: the area covers only the two westernmost pixel columns
     provider = _make_provider({10: 1.0})
 
     # Act
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.0),
         cell_return_periods=_make_cell_return_periods(5.5, 5.5),
-        boundary=box(0, 0, 1, 1),
+        alert_area=box(0, 0, 1, 1),
         flood_depth_provider=provider,
         minimum_flood_depth=0.0,
     )
@@ -139,22 +136,23 @@ def test_flood_depth_is_clipped_to_the_boundary():
 
 
 def test_flood_depth_leaves_out_depths_below_the_minimum():
-    # Arrange: west at 2.8 years gives 0.2 m, east at 1.9 years gives 0.1 m
+    # Arrange: west at 2.8 years and east at 1.9 years blend to 2.8, 2.575, 2.125 and 1.9 years,
+    # which give 0.2, 0.175, 0.125 and 0.1 m
     provider = _make_provider({10: 1.0})
 
     # Act
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(2.0),
         cell_return_periods=_make_cell_return_periods(2.8, 1.9),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
         minimum_flood_depth=0.15,
     )
 
     # Assert
     assert flood_depth is not None
-    np.testing.assert_allclose(flood_depth.array[:, :2], 0.2, atol=1e-6)
-    np.testing.assert_allclose(flood_depth.array[:, 2:], 0.0)
+    np.testing.assert_allclose(flood_depth.array[0], [0.2, 0.175, 0.0, 0.0], atol=1e-6)
+    np.testing.assert_allclose(flood_depth.array[1], flood_depth.array[0])
 
 
 def test_flood_depth_is_empty_when_no_water_reaches_the_minimum_depth():
@@ -165,7 +163,7 @@ def test_flood_depth_is_empty_when_no_water_reaches_the_minimum_depth():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(2.0),
         cell_return_periods=_make_cell_return_periods(1.1, 1.2),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
     )
 
@@ -187,7 +185,7 @@ def test_flood_depth_falls_back_to_the_station_return_period(
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.5),
         cell_return_periods=cell_return_periods,
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
         minimum_flood_depth=0.0,
     )
@@ -205,7 +203,7 @@ def test_flood_depth_is_none_when_the_flood_map_does_not_cover_the_boundary():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.0),
         cell_return_periods=_make_cell_return_periods(5.5, 5.5),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
     )
 
@@ -221,7 +219,7 @@ def test_flood_depth_covers_an_area_that_only_a_higher_flood_map_floods():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(2.0),
         cell_return_periods=_make_cell_return_periods(15.0, 15.0),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
     )
 
@@ -246,27 +244,20 @@ def test_cell_return_periods_use_the_curve_of_each_cell():
     np.testing.assert_allclose(cell_return_periods.array, [[2.0, 1.0]], rtol=1e-6)
 
 
-def test_small_streams_and_flat_curves_do_not_drive_the_footprint():
+def test_flat_curves_do_not_drive_the_footprint():
     # Arrange
-    small_stream = _make_curves(
-        upstream_area=(_SMALL_UPSTREAM_AREA, _LARGE_UPSTREAM_AREA)
-    )
     flat_curve = _make_curves(scale=(0.001, 100.0))
     discharge = _make_discharge(1200.0, 1200.0)
 
     # Act
-    without_small_stream = determine_cell_return_periods(
-        discharge, small_stream, _MAXIMUM_RETURN_PERIOD
-    )
-    without_flat_curve = determine_cell_return_periods(
+    cell_return_periods = determine_cell_return_periods(
         discharge, flat_curve, _MAXIMUM_RETURN_PERIOD
     )
 
     # Assert
-    for cell_return_periods in (without_small_stream, without_flat_curve):
-        assert cell_return_periods is not None
-        assert np.isnan(cell_return_periods.array[0, 0])
-        assert np.isfinite(cell_return_periods.array[0, 1])
+    assert cell_return_periods is not None
+    assert np.isnan(cell_return_periods.array[0, 0])
+    assert np.isfinite(cell_return_periods.array[0, 1])
 
 
 def test_cells_without_discharge_do_not_drive_the_footprint():

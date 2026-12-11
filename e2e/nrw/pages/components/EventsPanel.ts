@@ -8,11 +8,31 @@ export class EventsPanel {
   }
 
   get eventCards(): Locator {
-    return this.page.locator('[class*="nrw-event-card"]');
+    return this.page.getByRole('article');
   }
 
   get hoveredEventCards(): Locator {
-    return this.page.locator('[class*="nrw-event-card"][class*="hovered"]');
+    return this.eventCards.and(this.page.locator('[data-hovered]'));
+  }
+
+  /** Not shown while an event is open: the heading then reads "All events". */
+  get heading(): Locator {
+    return this.page.getByRole('heading', { name: /^Events/ });
+  }
+
+  /** Only shown when there are no active events. */
+  get emptyState(): Locator {
+    return this.page.getByRole('status', { name: 'No active events' });
+  }
+
+  get emptyStateTitle(): Locator {
+    return this.emptyState.getByRole('heading', { name: 'No active events' });
+  }
+
+  get emptyStateDescription(): Locator {
+    return this.emptyState.getByText(
+      'The monitored areas currently show no active hazard alerts.',
+    );
   }
 
   /** Only shown while an event is open. */
@@ -20,8 +40,9 @@ export class EventsPanel {
     return this.page.getByRole('button', { name: /^All events/ });
   }
 
+  /** A card is named by its header: chips, hazard, event name and date. */
   eventCard(eventName: string): Locator {
-    return this.eventCards.filter({ hasText: eventName });
+    return this.page.getByRole('article', { name: eventName });
   }
 
   /**

@@ -12,3 +12,6 @@ package-lock.json
 # Exclude pipeline data and venv files
 data/data
 data/.venv
+
+# Exclude Playwright test output
+e2e/test-results

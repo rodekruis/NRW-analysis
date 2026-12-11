@@ -16,25 +16,24 @@ from analysis.glofas_v5_thresholds.compare_thresholds import (
     RESULTS_DIRECTORY,
     V4_PUBLISHED_FIRST_YEAR,
     V4_PUBLISHED_LAST_YEAR,
+    MINIMUM_RETURN_PERIOD_YEARS,
     V5_FIRST_YEAR,
 )
 from analysis.glofas_v5_thresholds.download_reanalysis import LAST_YEAR
 from analysis.glofas_v5_thresholds.propose_station_locations import PROPOSAL_FILENAME
 from analysis.glofas_v5_thresholds.station_cells import (
+    load_v4_curves,
     Placement,
     SQUARE_METRES_PER_SQUARE_KILOMETRE,
+    UPSTREAM_AREA,
 )
 from analysis.glofas_v5_thresholds.stations import GLOFAS_CELL_SIZE_DEGREES
 from data_management.seed_data_management.flood.build_glofas_return_period_curves import (
-    DEFAULT_CACHE_DIRECTORY,
     LATITUDE,
-    load_global_curves,
     LONGITUDE,
-    UPSTREAM_AREA,
 )
 from matplotlib.colors import LogNorm
 from matplotlib.patches import Patch, Rectangle
-from pipelines.flood.constants import MINIMUM_RETURN_PERIOD_YEARS
 from shared.data_helpers import target_countries_iso_a3
 
 SLIDES_FILENAME = "glofas_v5_thresholds_slides.md"
@@ -457,7 +456,7 @@ def plot_station_locations(locations: Locations, output_path: Path) -> None:
     examples = pd.concat([boundary_examples, locations.moved_to_river])
     if examples.empty:
         return
-    upstream_area = load_global_curves("v4", DEFAULT_CACHE_DIRECTORY)[UPSTREAM_AREA]
+    upstream_area = load_v4_curves()[UPSTREAM_AREA]
     figure, axes = plt.subplots(
         1, len(examples), figsize=(2.3 * len(examples), 2.6), squeeze=False
     )

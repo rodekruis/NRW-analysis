@@ -11,16 +11,16 @@ from pathlib import Path
 import numpy as np
 import requests
 import xarray as xr
-from analysis.glofas_v5_thresholds.station_cells import locate_station_cell, StationCell
+from analysis.glofas_v5_thresholds.station_cells import (
+    load_v4_curves,
+    locate_station_cell,
+    StationCell,
+)
 from analysis.glofas_v5_thresholds.stations import (
     DownloadBox,
     GLOFAS_CELL_SIZE_DEGREES,
     group_into_boxes,
     load_stations,
-)
-from data_management.seed_data_management.flood.build_glofas_return_period_curves import (
-    DEFAULT_CACHE_DIRECTORY,
-    load_global_curves,
 )
 from ecmwf.datastores import Client
 from shared.data_helpers import get_seed_data_repo_path
@@ -71,7 +71,7 @@ def main() -> None:
     print(f"{len(stations)} stations in {len(boxes)} boxes")
     for box in boxes:
         print(f"{box.name}: {len(box.station_codes)} stations")
-    v4_curves = load_global_curves("v4", DEFAULT_CACHE_DIRECTORY)
+    v4_curves = load_v4_curves()
     station_cells = {
         station.code: locate_station_cell(station, v4_curves) for station in stations
     }

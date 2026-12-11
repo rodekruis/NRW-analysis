@@ -140,8 +140,8 @@ def test_centroid_out_of_range_is_rejected(tmp_output: Path):
 
     errors = submitter.send_all(OutputMode.LOCAL, str(tmp_output))
 
-    assert any("latitude 91.0 out of range" in e for e in errors)
-    assert any("longitude 200.0 out of range" in e for e in errors)
+    assert any("latitude=91.0" in e and "latitude out of range" in e for e in errors)
+    assert any("longitude=200.0" in e and "longitude out of range" in e for e in errors)
     assert not (tmp_output / "forecast.json").exists()
 
 

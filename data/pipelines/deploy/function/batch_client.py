@@ -68,6 +68,13 @@ TASK_ENVIRONMENT_VARIABLES = (
 # command line, so reject anything outside a conservative allowlist of characters.
 HAZARD_TYPE_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 CONFIG_PATH_PATTERN = re.compile(r"^[A-Za-z0-9_./-]+$")
+# Allowed characters and length of a Batch job ID.
+JOB_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+TASK_ID_SUFFIX = "-task"
+
+
+class PipelineJobNotRerunnable(ValueError):
+    """The Batch job cannot be copied, e.g. because this scheduler did not submit it."""
 
 
 @dataclass(frozen=True)
@@ -124,6 +131,83 @@ def submit_pipeline_job(
     return job_id
 
 
+def rerun_pipeline_job(
+    batch_client: BatchClient,
+    job_id: str,
+    run_started_at: datetime,
+    run_origin: str,
+) -> str:
+    """Submit a new Batch job with the same pipeline command as an existing job.
+
+    The task environment is built from the current app settings, so rotated
+    secrets are picked up. Raises azure.core ResourceNotFoundError if the job
+    does not exist.
+    """
+    pipeline_config = read_pipeline_config(batch_client, job_id)
+    return submit_pipeline_job(
+        batch_client, pipeline_config, run_started_at, run_origin
+    )
+
+
+def read_pipeline_config(batch_client: BatchClient, job_id: str) -> PipelineConfig:
+    """Reconstruct the PipelineConfig of a job submitted by submit_pipeline_job."""
+    if not JOB_ID_PATTERN.fullmatch(job_id):
+        raise PipelineJobNotRerunnable(f"Invalid job ID '{job_id}'.")
+
+    job = batch_client.get_job(job_id)
+    pool_id = require_app_setting("BATCH_POOL_ID")
+    if job.pool_info is None or job.pool_info.pool_id != pool_id:
+        raise PipelineJobNotRerunnable(
+            f"Job '{job_id}' did not run on pool '{pool_id}' of this environment."
+        )
+
+    tasks = list(batch_client.list_tasks(job_id))
+    if len(tasks) != 1:
+        raise PipelineJobNotRerunnable(
+            f"Job '{job_id}' has {len(tasks)} tasks; expected exactly 1."
+        )
+    task = tasks[0]
+    if task.container_settings is None or (
+        task.container_settings.image_name != CONTAINER_IMAGE
+    ):
+        raise PipelineJobNotRerunnable(
+            f"Job '{job_id}' did not run image '{CONTAINER_IMAGE}'."
+        )
+
+    pipeline_config = parse_command_line(task.id or "", task.command_line or "")
+    # Round-trip check: only copy jobs whose command this scheduler would build
+    # identically, so the new job runs exactly the same pipeline command.
+    if build_command_line(pipeline_config) != task.command_line:
+        raise PipelineJobNotRerunnable(
+            f"Job '{job_id}' has a command line this scheduler does not produce."
+        )
+    return pipeline_config
+
+
+def parse_command_line(task_id: str, command_line: str) -> PipelineConfig:
+    """Inverse of build_command_line, for a task with ID `<hazard>-task`."""
+    tokens = command_line.split()
+    if tokens[:1] != ["pipeline"] or len(tokens) % 2 != 1:
+        raise PipelineJobNotRerunnable(f"Unexpected command line '{command_line}'.")
+    options = dict(zip(tokens[1::2], tokens[2::2]))
+    if len(options) != len(tokens) // 2 or "--config" not in options:
+        raise PipelineJobNotRerunnable(f"Unexpected command line '{command_line}'.")
+    if not task_id.endswith(TASK_ID_SUFFIX):
+        raise PipelineJobNotRerunnable(f"Unexpected task ID '{task_id}'.")
+
+    mock = options.get("--mock")
+    country = options.get("--country")
+    try:
+        return PipelineConfig(
+            hazard_type=task_id.removesuffix(TASK_ID_SUFFIX),
+            config_path=options["--config"],
+            mock=int(mock) if mock is not None else None,
+            countries=tuple(country.split(",")) if country is not None else (),
+        )
+    except ValueError as error:
+        raise PipelineJobNotRerunnable(str(error)) from error
+
+
 def create_batch_client() -> BatchClient:
     """Build a Batch data-plane client authenticated over Entra ID."""
     return BatchClient(
@@ -172,7 +256,7 @@ def build_container_task(
     pipeline_config: PipelineConfig, container_url: str, run_origin: str
 ) -> BatchTaskCreateOptions:
     """Container task mirroring local invocation: `pipeline --config <path>`."""
-    task_id = f"{pipeline_config.hazard_type}-task"
+    task_id = f"{pipeline_config.hazard_type}{TASK_ID_SUFFIX}"
     return BatchTaskCreateOptions(
         id=task_id,
         command_line=build_command_line(pipeline_config),

@@ -19,24 +19,24 @@ from analysis.glofas_v5_thresholds.download_reanalysis import (
 )
 from analysis.glofas_v5_thresholds.gumbel import fit_gumbel, gumbel_threshold
 from analysis.glofas_v5_thresholds.station_cells import (
+    load_v4_curves,
     locate_station_cell,
     RIVER_SEARCH_RADIUS_CELLS,
     StationCell,
 )
 from analysis.glofas_v5_thresholds.stations import load_stations, Station
 from data_management.seed_data_management.flood.build_glofas_return_period_curves import (
-    DEFAULT_CACHE_DIRECTORY,
     LATITUDE,
-    load_global_curves,
     LOCATION,
     LONGITUDE,
     SCALE,
 )
-from pipelines.flood.constants import MINIMUM_RETURN_PERIOD_YEARS
 from shared.data_helpers import get_seed_data_repo_path
 
 RESULTS_DIRECTORY = Path(__file__).parent / "results"
 COMPARISON_FILENAME = "station_threshold_comparison.csv"
+# The lowest alert level in NRW.
+MINIMUM_RETURN_PERIOD_YEARS = 1.5
 RETURN_PERIODS = [1.5, 2.0, 5.0, 10.0, 20.0]
 # The period of ECMWF's published v4 thresholds, see https://confluence.ecmwf.int/spaces/CEMS/pages/715612883/GloFAS+flood+threshold+generation
 V4_PUBLISHED_FIRST_YEAR = 1979
@@ -68,7 +68,7 @@ def main() -> None:
     v4_path = arguments.download_directory / "station_discharge_v4.nc"
     v4 = xr.open_dataset(v4_path) if v4_path.exists() else None
     v4_station_codes = set(v4[STATION].to_numpy()) if v4 is not None else set()
-    v4_curves = load_global_curves("v4", DEFAULT_CACHE_DIRECTORY)
+    v4_curves = load_v4_curves()
 
     table = pd.DataFrame(
         [

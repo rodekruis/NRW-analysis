@@ -7,20 +7,29 @@ export class ExposedAdminAreas {
     this.page = page;
   }
 
-  get root(): Locator {
-    return this.page.locator('[class*="nrw-exposed-admin-areas"]').first();
+  get table(): Locator {
+    return this.page.getByRole('table', { name: 'Exposed areas:' });
   }
 
+  /** The header row has column headers, not cells. */
   get rows(): Locator {
-    return this.root.locator('tbody tr');
+    return this.table
+      .getByRole('row')
+      .filter({ has: this.page.getByRole('cell') });
   }
 
   get firstRowCells(): Locator {
     return this.rows.first().getByRole('cell');
   }
 
+  /** At the deepest admin level, the selected area is a row instead of a level. */
+  get selectedRow(): Locator {
+    return this.rows.and(this.page.locator('[aria-current="location"]'));
+  }
+
+  /** The value after the "Selected area:" label. */
   get selectedAdminArea(): Locator {
-    return this.root.locator('[class*="selected-admin-area-value"]');
+    return this.page.getByText('Selected area:').locator('span');
   }
 
   /** Hidden from the accessibility tree while there is nothing to go back to. */
@@ -29,7 +38,7 @@ export class ExposedAdminAreas {
   }
 
   totalAreasText(label: string): Locator {
-    return this.root.getByText(`Total exposed ${label}:`);
+    return this.page.getByText(`Total exposed ${label}:`);
   }
 
   async drillDown(adminAreaName: string): Promise<void> {

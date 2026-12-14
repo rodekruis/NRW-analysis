@@ -6,7 +6,7 @@
 | Concluded  | 2026-12                                                                                                                                                                                                                                                                             |
 | DevOps     | AB#45959 (task), AB#45560 (parent item)                                                                                                                                                                                                                                             |
 | Conclusion | Refinement chose a weekly average, over 1996–2025: barely noisier than all years, without the wetter 1980s at stations with a falling trend. It reaches the country's lowest alert level only at 3 stations (UGA G5189, G5196; ETH G4953), rivers that reach that level most years. |
-| Follow-ups | rodekruis/NRW-seed-data#29, rodekruis/NRW (weekly average discharge, PR to follow), rodekruis/go-web-app#193                                                                                                                                                                        |
+| Follow-ups | rodekruis/NRW-seed-data#29, rodekruis/NRW#601, rodekruis/go-web-app#193                                                                                                                                                                                                             |
 
 Design: [Figma](https://www.figma.com/design/ER3VUIFl5D1bdB0rOKtLHm/NRW-%E2%80%93-Handover--New-DS-?node-id=51-20586).
 
